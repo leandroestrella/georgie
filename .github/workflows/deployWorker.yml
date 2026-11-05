@@ -1,0 +1,70 @@
+name: Deploy the backend to Cloudflare
+# The production Worker, on every merge into master that touches the backend.
+# The dev Worker (georgie-dev) is still deployed by hand.
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - server/**
+      - .github/workflows/deployWorker.yml
+  workflow_dispatch:
+
+# One deploy at a time; a newer merge waits rather than racing an older one.
+concurrency:
+  group: deploy-worker
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+
+      - name: Check the Cloudflare settings are present
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          test -n "$CLOUDFLARE_API_TOKEN" || { echo "::error::the CLOUDFLARE_API_TOKEN secret is empty"; exit 1; }
+          test -n "$CLOUDFLARE_ACCOUNT_ID" || { echo "::error::the CLOUDFLARE_ACCOUNT_ID secret is empty"; exit 1; }
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Type-check and test
+        run: npm run typecheck && npm test
+
+      # wrangler.local.jsonc is gitignored; it's written here from the repo's
+      # variables (Settings → Secrets and variables → Actions → Variables).
+      - name: Write the production settings
+        env:
+          DATABASE_ID: ${{ vars.D1_DATABASE_ID }}
+          VAR_GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
+          VAR_ALLOWED_ORIGINS: ${{ vars.ALLOWED_ORIGINS }}
+          VAR_ADMIN_EMAILS: ${{ vars.ADMIN_EMAILS }}
+          VAR_SHEET_ID: ${{ vars.SHEET_ID }}
+          VAR_COVERS_UPLOAD_URL: ${{ vars.COVERS_UPLOAD_URL }}
+        run: node scripts/settings-from-env.mjs
+
+      # Migrations first: if one fails, the step fails and the new code never goes live.
+      - name: Apply the database's migrations
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npm run migrate
+
+      - name: Deploy the Worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npm run deploy
