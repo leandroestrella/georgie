@@ -125,13 +125,15 @@ from Cloudflare's own logs, with a catalog of 390 books (`npm run measure`):
 | `GET /taxonomies` | 2–5 ms | 4 | 0 |
 | a save, with the push to the sheet that follows it | 9 ms, 12 at most | about 10 | about 10 |
 | a visit, the last look at the sheet recent | 0 ms | 0 | 0 |
-| a pull of the `Catalog` tab, nothing changed | 20–23 ms | two per book | 1 |
+| a pull of the `Catalog` tab, 50 books per request, nothing changed | 5–9 ms, 11 at most | two per book looked at | 1 |
 | the first import, 100 books per request | 23–45 ms | up to 603 | about 500 |
 
-A pull of the whole `Catalog` tab takes about twice the CPU the plan allows, and
-reading the whole catalog is close to it. Cloudflare let every request finish
-(it tolerates occasional overruns), and a pull only runs when the sheet has
-changed — after "Sync now", or on a visit once the last look is five minutes
+A pull looks at 50 rows of a tab per request, so the `Catalog` tab takes several
+requests: pulled whole it took 20–23 ms, twice what the plan allows. Reading the
+whole catalog is close to the limit, and the first request a new copy of the
+Worker answers costs 7–15 ms more, whatever it does. Cloudflare let every request
+finish (it tolerates occasional overruns), and a pull only runs when the sheet
+has changed — after "Sync now", or on a visit once the last look is five minutes
 old. A library several times this size, or a sheet edited all day, should expect
 to need the paid plan.
 
