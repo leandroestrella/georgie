@@ -31,7 +31,7 @@ Add a column headed exactly **`Owner marker`**, next to the existing
 
 | Owner options | Owner marker |
 | ------------- | ------------ |
-| leandro       | `https://www.leandroestrella.com/img/favicon.ico` |
+| leandro       | `https://www.leandroestrella.com/favicon.ico` |
 | maria         | `🐈`          |
 | hugo          |              |
 
