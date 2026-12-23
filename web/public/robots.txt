@@ -1,0 +1,5 @@
+# Nothing is blocked here on purpose. Pages that should stay out of search
+# results say so in a response header (X-Robots-Tag, see .htaccess), and a
+# crawler has to be able to fetch a page to read it.
+User-agent: *
+Disallow:
