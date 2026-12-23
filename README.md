@@ -78,7 +78,7 @@ georgie is a template for anyone who wants to catalog their own shelves:
 2. create a google oauth client id (web application) for the sign-in button; add your site's origin to its authorized javascript origins
 3. deploy the backend — a cloudflare worker with a d1 database, connected to your sheet through a google service account — following [server/README.md](server/README.md). its first "sync now" imports your sheet
 4. copy `web/.env.example` to `web/.env.local` and fill in `VITE_API_URL` (your worker's address) and `VITE_GOOGLE_CLIENT_ID` — both are public, so they can also live in github repo secrets for the deploy action
-5. `npm install` in `server/` and in `web/` (the web app imports the backend's schema), then `npm run build` in `web/`, and host the `dist/` folder anywhere static files live (an `.htaccess` for spa routing + basic headers is included for apache/cpanel)
+5. `npm install` in `server/` and in `web/` (the web app imports the backend's schema), then `npm run build` in `web/`, and host the `dist/` folder anywhere static files live (an `.htaccess` for spa routing + basic headers is included for apache/cpanel; it also asks search engines to list only the front page — remove its `X-Robots-Tag` line if you want the rest found too)
 6. *(optional)* to let admins save covers to your own host, drop [`cpanel/upload-cover.php`](cpanel/upload-cover.php) on the server and give the worker its address and secret — see [cpanel/README.md](cpanel/README.md)
 7. *(optional)* for daily spreadsheet backups, drop [`cpanel/backup/run-backup.php`](cpanel/backup/run-backup.php) on the server and add a cPanel Cron Job — see [docs/backups.md](docs/backups.md)
 
