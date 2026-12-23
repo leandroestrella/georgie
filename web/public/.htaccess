@@ -9,6 +9,14 @@ Options -Indexes
   Header always set Referrer-Policy "strict-origin-when-cross-origin"
   # HTTPS only; the whole app requires it (camera, sign-in).
   Header always set Strict-Transport-Security "max-age=31536000"
+
+  # Search engines keep the plain front page and nothing else: every filtered
+  # view of the catalog (/?author=…) would otherwise be listed as a page of its
+  # own. THE_REQUEST is the address as the browser asked for it; REQUEST_URI is
+  # already /index.html by now, because of the SPA fallback below. Only HTML is
+  # marked, so scripts and images are left alone. robots.txt must not block
+  # these addresses: a crawler that can't fetch a page never sees this header.
+  Header always set X-Robots-Tag "noindex" "expr=%{CONTENT_TYPE} =~ m#^text/html# && %{THE_REQUEST} !~ m#^[A-Z]+ / HTTP/#"
 </IfModule>
 
 # SPA fallback for Apache/cPanel: serve real files, otherwise hand everything to
