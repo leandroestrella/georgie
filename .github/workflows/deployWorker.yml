@@ -45,15 +45,17 @@ jobs:
         run: npm run typecheck && npm test
 
       # wrangler.local.jsonc is gitignored; it's written here from the repo's
-      # variables (Settings → Secrets and variables → Actions → Variables).
+      # secrets (Settings → Secrets and variables → Actions). They are kept as
+      # secrets because the logs of a public repo are public, and the settings
+      # hold an email and the sheet's id.
       - name: Write the production settings
         env:
-          DATABASE_ID: ${{ vars.D1_DATABASE_ID }}
-          VAR_GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
-          VAR_ALLOWED_ORIGINS: ${{ vars.ALLOWED_ORIGINS }}
-          VAR_ADMIN_EMAILS: ${{ vars.ADMIN_EMAILS }}
-          VAR_SHEET_ID: ${{ vars.SHEET_ID }}
-          VAR_COVERS_UPLOAD_URL: ${{ vars.COVERS_UPLOAD_URL }}
+          DATABASE_ID: ${{ secrets.D1_DATABASE_ID }}
+          VAR_GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          VAR_ALLOWED_ORIGINS: ${{ secrets.ALLOWED_ORIGINS }}
+          VAR_ADMIN_EMAILS: ${{ secrets.ADMIN_EMAILS }}
+          VAR_SHEET_ID: ${{ secrets.SHEET_ID }}
+          VAR_COVERS_UPLOAD_URL: ${{ secrets.COVERS_UPLOAD_URL }}
         run: node scripts/settings-from-env.mjs
 
       # Migrations first: if one fails, the step fails and the new code never goes live.
@@ -67,4 +69,9 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: npm run deploy
+          FORCE_COLOR: '0'
+        # Wrangler lists the settings with their values, some cut short, which
+        # GitHub's masking of secrets doesn't recognise: those lines are dropped.
+        # `shell: bash` makes a failed deploy fail the step despite the pipe.
+        shell: bash
+        run: npm run deploy 2>&1 | sed '/^[[:space:]]*env\./d'

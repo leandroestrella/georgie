@@ -153,15 +153,16 @@ npm run measure      # CPU time and rows per request, from the deployed worker's
 
 `.github/workflows/deployWorker.yml` deploys the production Worker when a merge
 into `master` touches `server/`: it type-checks and tests, writes
-`wrangler.local.jsonc` from the repo's variables, applies the migrations, and
+`wrangler.local.jsonc` from the repo's secrets, applies the migrations, and
 only then deploys, so a failed migration stops the deploy. It needs, under
-Settings → Secrets and variables → Actions:
+Settings → Secrets and variables → Actions → Secrets:
 
-- secrets `CLOUDFLARE_API_TOKEN` (a token with *Workers Scripts: Edit* and *D1:
+- `CLOUDFLARE_API_TOKEN` (a token with *Workers Scripts: Edit* and *D1:
   Edit* on the account) and `CLOUDFLARE_ACCOUNT_ID`
-- variables `D1_DATABASE_ID`, `GOOGLE_CLIENT_ID`, `ALLOWED_ORIGINS`,
+- `D1_DATABASE_ID`, `GOOGLE_CLIENT_ID`, `ALLOWED_ORIGINS`,
   `ADMIN_EMAILS`, `SHEET_ID` and `COVERS_UPLOAD_URL`: the values in your
-  `wrangler.local.jsonc`
+  `wrangler.local.jsonc`. They are secrets, not variables, because a public
+  repo's deploy logs are public
 
 The Worker's secrets (`GOOGLE_SERVICE_ACCOUNT`, `SYNC_SECRET`,
 `COVERS_UPLOAD_SECRET`) stay on Cloudflare, set once with `wrangler secret put`;

@@ -8,8 +8,8 @@
  *
  * Each `VAR_<NAME>` replaces the value of `<NAME>` under `vars`; a name the
  * file doesn't have is refused, so a typo can't go unnoticed. `DATABASE_ID`
- * replaces the D1 database's placeholder id, and is required. Nothing here is
- * secret: secrets stay on Cloudflare, set with `wrangler secret put`.
+ * replaces the D1 database's placeholder id, and is required. The
+ * Worker's own secrets stay on Cloudflare, set with `wrangler secret put`.
  */
 import { readFileSync, writeFileSync } from 'node:fs'
 
@@ -34,8 +34,9 @@ for (const [key, value] of Object.entries(process.env)) {
   const line = new RegExp(`("${name}":\\s*)"(?:[^"\\\\]|\\\\.)*"`)
   if (!line.test(text)) fail(`wrangler.jsonc has no var named ${name}`)
   text = text.replace(line, (_, start) => start + quoted(value))
-  shown.push(`${name}=${value}`)
+  shown.push(name)
 }
 
 writeFileSync(new URL('wrangler.local.jsonc', dir), text)
-console.log(`wrote wrangler.local.jsonc: database ${databaseId}; ${shown.join('; ') || 'no vars replaced'}`)
+// Names only: the log of a public repo's deploy is public.
+console.log(`wrote wrangler.local.jsonc: the database id; ${shown.join(', ') || 'no vars replaced'}`)
