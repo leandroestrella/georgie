@@ -43,12 +43,12 @@ export interface Book {
   /** First names of people who've read it. */
   readBy: string[]
   borrowed: boolean
-  /** First name / nickname only (the catalog is public). */
+  /** First name / nickname only. '' in a shared view: the public catalog leaves it out. */
   borrowerName: string
   /** ISO `YYYY-MM-DD`, or `''` for an unknown (pre-existing) loan. */
   loanDate: string
   exchangeStatus: ExchangeStatus
-  /** Free text about the exchange partner / incoming book (set at `confirmed`). */
+  /** Free text about the exchange partner / incoming book (set at `confirmed`). '' in a shared view, like `borrowerName`. */
   exchangeNote: string
   /** The paired book's id — the incoming book while outgoing, or vice versa. */
   exchangeLink: string

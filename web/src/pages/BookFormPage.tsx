@@ -38,9 +38,10 @@ export function BookFormPage({ mode }: { mode: 'add' | 'edit' }) {
   // Cosmetic guard; enforcement is server-side.
   if (!isAdmin && !loading) return <Navigate to="/" replace />
 
-  if (loading || !taxonomies || (mode === 'edit' && !existing)) {
-    return <LoadingAvatar />
-  }
+  if (loading || !taxonomies) return <LoadingAvatar />
+
+  // No such book in this library (an old address, or a real book's in the demo).
+  if (mode === 'edit' && !existing) return <Navigate to="/" replace />
 
   const initial = mode === 'edit' && existing ? existing : emptyDraft(owner)
 

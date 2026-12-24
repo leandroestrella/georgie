@@ -114,9 +114,9 @@ export function OverviewPage() {
 
   if (!isAdmin) {
     // Same speech-bubble + mascot visual language as LoadingAvatar's bubble,
-    // for a sign-in prompt rather than a loading message — this is the one
-    // page in georgie that isn't public (the rest of the catalog stays
-    // public read), so it's a small, page-local gate, not an app-wide one.
+    // for a sign-in prompt rather than a loading message. Only someone who
+    // opened a share link gets here: the household's reading stats aren't part
+    // of what is shared.
     return (
       <div className="flex flex-col items-center gap-6 py-8 text-center">
         <div className="relative inline-block rounded-2xl border-2 border-black bg-white px-4 py-2 text-sm font-bold text-black shadow-md">

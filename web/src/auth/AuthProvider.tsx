@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { AuthProvider as SessionProvider, useAuth as useSession } from '@lndrstrll/pomuku-auth'
-import { auth } from '@/backend'
+import { DEMO_OWNER } from '@/api/demo'
+import { auth, viewFor, type View } from '@/backend'
 import { config } from '@/config'
 
 /**
@@ -12,7 +13,9 @@ import { config } from '@/config'
  *
  * All of that lives in pomuku's auth package; this file only shapes it for
  * Georgie's pages, where "may write" has always been called `isAdmin` and the
- * person's name on the `Users` tab their `owner` label.
+ * person's name on the `Users` tab their `owner` label. It also says which
+ * library they are looking at (`view`): a visitor gets the demo, where they may
+ * write too, since nothing of it is saved.
  */
 
 /** The signed-in person as the header shows them. The email never reaches the page. */
@@ -26,14 +29,14 @@ type AuthStatus = 'loading' | 'anonymous' | 'signed-in'
 export interface AuthContextValue {
   status: AuthStatus
   user: AuthUser | null
-  /** True when this person is on the `Users` tab, and so may write. */
+  /** Which library this person is looking at, and whether they may see it at all. */
+  view: View
+  /** True when they may write: they are on the `Users` tab, or trying the demo. */
   isAdmin: boolean
-  /** Their owner label on the `Users` tab (e.g. `leandro`); '' when not on it. */
+  /** Their owner label on the `Users` tab (e.g. `leandro`), or the sample person's in the demo; '' otherwise. */
   owner: string
-  /** Whether sign-in can work here: a Google client ID is set, or the app runs on mock data. */
+  /** Whether sign-in can work here: a Google client ID is set, or the app runs with no backend. */
   configured: boolean
-  /** Whether the app runs on mock data, signed in as a sample person. */
-  mock: boolean
   /** Whether Google's sign-in library has loaded and initialized. */
   googleReady: boolean
   /** Whether Google's sign-in library is being loaded after a "sign in" click. */
@@ -57,13 +60,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 /** Access the auth state. Must be used within an {@link AuthProvider}. */
 export function useAuth(): AuthContextValue {
   const session = useSession()
+  const view = viewFor(session)
   return {
+    view,
     status: session.status,
     user: session.status === 'signed-in' ? { name: session.name, picture: session.picture } : null,
-    isAdmin: session.authorized,
-    owner: session.authorized ? session.name : '',
+    isAdmin: view === 'account' || view === 'demo',
+    owner: view === 'demo' ? DEMO_OWNER : session.authorized ? session.name : '',
     configured: session.configured || session.demo,
-    mock: session.demo,
     googleReady: session.googleReady,
     googleLoading: session.googleLoading,
     error: session.error,

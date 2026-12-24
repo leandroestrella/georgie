@@ -5,6 +5,14 @@
   "common": {
     "loading": "loading"
   },
+  "demo": {
+    "title": "you're looking at a demo.",
+    "body": "sample books — try anything you like, nothing is saved. sign in above to see the real library."
+  },
+  "share": {
+    "copy": "copy share link",
+    "copied": "link copied"
+  },
   "nav": {
     "privacy": "privacy",
     "about": "about georgie",
@@ -70,7 +78,8 @@
   "auth": {
     "signIn": "sign in",
     "signOut": "sign out",
-    "notConfigured": "sign-in not configured"
+    "notConfigured": "sign-in not configured",
+    "denied": "this google account isn't on the library's list. sign out to look around the demo."
   },
   "error": {
     "load": "couldn't load the catalog"
@@ -138,7 +147,7 @@
     "dialogTitle": "Lend this book",
     "borrower": "Borrower",
     "borrowerPlaceholder": "first name or nickname",
-    "borrowerHint": "First name or nickname only — the catalog is public.",
+    "borrowerHint": "First name or nickname only — only people who are signed in see it.",
     "loanDate": "Loan date"
   },
   "overview": {
@@ -192,7 +201,7 @@
       "title": "Confirm the exchange",
       "partnerLabel": "Who you're exchanging with",
       "partnerPlaceholder": "first name or nickname",
-      "partnerHint": "First name or nickname only — the catalog is public. Saving takes you straight to adding the incoming book."
+      "partnerHint": "First name or nickname only — only people who are signed in see it. Saving takes you straight to adding the incoming book."
     },
     "inTransitDialog": {
       "title": "Mark in transit?",

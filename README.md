@@ -12,12 +12,12 @@ a web app for managing our physical home library — browsing, cataloguing, lend
 
 ## how it works?
 
-the catalog lives in a small database behind a backend that answers in a fraction of a second. a google sheet stays a complete, editable copy of it, kept in sync both ways: a change made in the app reaches the sheet a few seconds later, and an edit made in the sheet reaches the app the next time someone opens it (or right away, from the sheet's own "sync" menu). a static web app reads and displays the catalog publicly; admins sign in with google to make changes.
+the catalog lives in a small database behind a backend that answers in a fraction of a second. a google sheet stays a complete, editable copy of it, kept in sync both ways: a change made in the app reaches the sheet a few seconds later, and an edit made in the sheet reaches the app the next time someone opens it (or right away, from the sheet's own "sync" menu). a static web app shows the catalog to people who sign in with google and are on the library's list, and lets them change it. everyone else gets the same app on a demo library, or the real one, read-only, through a share link.
 
 ```mermaid
 %%{init: {'theme': 'dark'}}%%
 flowchart LR
-    V[visitor] -->|browse, search, filter| SPA[georgie web app]
+    V[visitor] -->|tries the demo, or opens a share link| SPA[georgie web app]
     A[admin] -->|google sign-in| SPA
     A -.->|scan barcode / lookup isbn| SPA
     SPA -->|reads, and writes with a session| API[backend: cloudflare worker]
@@ -30,7 +30,9 @@ flowchart LR
 
 ## features
 
-- 📚 public, read-only catalog — instant search; filter by zone, theme, author, owner, language, read-by and status; sort by title, author or year; card and table views, both responsive down to a phone
+- 📚 a catalog to browse — instant search; filter by zone, theme, author, owner, language, read-by and status; sort by title, author or year; card and table views, both responsive down to a phone
+- 👋 a demo library for visitors — thirty classics in english, italian and spanish, from shakespeare, dante and cervantes to mónica ojeda; everything can be tried and nothing is saved
+- 🔗 a **copy share link** button — sends someone the real library, or a single book, read-only and with no login; who has borrowed a book is left out
 - 🔎 book details fetched from the web by isbn (google books → open library), only filling empty fields; title/author search with a candidate picker for books with no isbn
 - 📷 **barcode scanning** — point a phone camera at the back-cover barcode (the ean-13 *is* the isbn) to look a book up; native on android, a lazy-loaded decoder on ios
 - 🖼 covers with a fallback chain: stored url → open library → amazon by isbn-10 → a zone-tinted placeholder; admins can pin the shown cover — or snap a photo of the book — to your own host so it never rots
@@ -84,6 +86,8 @@ georgie is a template for anyone who wants to catalog their own shelves:
 
 both config values are safe to publish (the oauth client id is public by design, and every write is gated server-side: it needs the session of someone on the `Users` tab) — nothing secret ever lands in the repo.
 
+a share link (`?library=real` on the site's address) is a convenience, not a lock: the backend's catalog address is public, so anyone who has it can read the books on your shelves. archived books, borrowers' names and exchange notes are only sent to people who are signed in.
+
 ## maintainer guides
 
 day-to-day how-tos for running your catalog live in [`docs/`](docs/):
@@ -106,7 +110,7 @@ npm test        # the whole backend on a local database, against a spreadsheet k
 
 cd ../web
 npm install
-npm run dev     # runs on mock fixtures until VITE_API_URL is set — no backend needed
+npm run dev     # runs on the demo library until VITE_API_URL is set — no backend needed
 npm test        # vitest (the api client, filters, validation, metadata)
 npm run build   # typecheck + production build
 ```

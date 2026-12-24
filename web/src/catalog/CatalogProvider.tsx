@@ -3,16 +3,17 @@ import type { ReactNode } from 'react'
 import { getAllBooks, getBooks, getTaxonomies, peekBooks, peekTaxonomies, watchBooks } from '@/api/client'
 import type { Book, Taxonomies } from '@/api/types'
 import { useAuth } from '@/auth/AuthProvider'
+import type { View } from '@/backend'
 import { buildZoneColorMap, NEUTRAL_ZONE, type ZoneColors } from './zoneColors'
 import { ownerLogo } from './ownerLogos'
 import { zoneEmoji } from './zoneEmojis'
 
 interface CatalogContextValue {
-  /** Every loaded book. Includes archived ones only when an admin is signed in. */
+  /** Every loaded book. Includes archived ones only for someone who may write. */
   books: Book[]
   /** Books visible in the public catalog (archived excluded). */
   activeBooks: Book[]
-  /** Archived books — populated for admins only. */
+  /** Archived books — populated only for someone who may write. */
   archivedBooks: Book[]
   taxonomies: Taxonomies | null
   loading: boolean
@@ -45,60 +46,78 @@ interface CatalogContextValue {
 
 const CatalogContext = createContext<CatalogContextValue | null>(null)
 
+/** What has been loaded, and for which view: books of one library must never show in another. */
+interface Loaded {
+  view: View
+  rows: Book[] | null
+  taxonomies: Taxonomies | null
+}
+
 /**
- * Holds the catalog + taxonomy for the pages. Both open on the copy kept on
- * this device (so a returning visitor sees the catalog at once) and are then
- * read fresh from the backend; whenever the device's copy changes — the fresh
- * read arriving, a save, a save refused as outdated bringing the row as it is
- * now — the books here follow. Signed-in people get the whole table, archived
- * books included, so the Archived view and restore need no second round trip.
+ * Holds the catalog + taxonomy for the pages, from whichever library the person
+ * is looking at (see `View`). Both open on the copy kept on this device (so a
+ * returning person sees the catalog at once) and are then read fresh from the
+ * backend; whenever the device's copy changes — the fresh read arriving, a
+ * save, a save refused as outdated bringing the row as it is now — the books
+ * here follow. Whoever may write gets the whole table, archived books included,
+ * so the Archived view and restore need no second round trip.
  */
 export function CatalogProvider({ children }: { children: ReactNode }) {
-  const { isAdmin } = useAuth()
-  const [rows, setRows] = useState<Book[] | null>(() => peekBooks(isAdmin))
-  const [taxonomies, setTaxonomies] = useState<Taxonomies | null>(() => peekTaxonomies())
+  const { view, isAdmin } = useAuth()
+  // Nobody to load for yet, or nothing they may see.
+  const idle = view === 'loading' || view === 'denied'
+  const [loaded, setLoaded] = useState<Loaded>({ view, rows: null, taxonomies: null })
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  /** Whether the books on hand are the signed-in ones (null before the first load). */
-  const [loadedAsAdmin, setLoadedAsAdmin] = useState<boolean | null>(null)
-  /**
-   * Bumped on every reload. Signing in (or a remembered session being picked
-   * up) starts a second read while the public one may still be on its way;
-   * only the latest request may write its result.
-   */
+  /** Bumped on every reload: only the latest request may write its result. */
   const requestRef = useRef(0)
+
+  // Signing in or out swaps the library: whatever the other one had is left out at once.
+  const current = loaded.view === view ? loaded : null
+  const rows = current?.rows ?? null
+  const taxonomies = current?.taxonomies ?? null
+
+  const setRows = useCallback(
+    (update: (rows: Book[] | null) => Book[] | null) =>
+      setLoaded((prev) => {
+        const same = prev.view === view ? prev : { view, rows: null, taxonomies: null }
+        return { ...same, rows: update(same.rows) }
+      }),
+    [view],
+  )
 
   const reload = useCallback(() => {
     const request = ++requestRef.current
-    const current = () => request === requestRef.current
-    // The device's copy for whoever is looking now, shown while the fresh one loads.
-    const kept = peekBooks(isAdmin)
-    if (kept) setRows(kept)
-    setLoading(true)
+    const latest = () => request === requestRef.current
     setError(null)
+    if (idle) return
+    // The device's copy for whoever is looking now, shown while the fresh one loads.
+    const kept = { rows: peekBooks(isAdmin), taxonomies: peekTaxonomies() }
+    setLoaded((prev) => ({
+      view,
+      rows: kept.rows ?? (prev.view === view ? prev.rows : null),
+      taxonomies: kept.taxonomies ?? (prev.view === view ? prev.taxonomies : null),
+    }))
+    setLoading(true)
     Promise.all([isAdmin ? getAllBooks() : getBooks(), getTaxonomies()])
-      .then(([b, t]) => {
-        if (!current()) return
-        setRows(b)
-        setTaxonomies(t)
+      .then(([rows, taxonomies]) => {
+        if (latest()) setLoaded({ view, rows, taxonomies })
       })
       .catch((e) => {
         // With a copy on screen, a backend that can't be reached isn't an error
         // worth replacing it with.
-        if (current() && !peekBooks(isAdmin)) setError(e instanceof Error ? e.message : String(e))
+        if (latest() && !peekBooks(isAdmin)) setError(e instanceof Error ? e.message : String(e))
       })
       .finally(() => {
-        if (!current()) return
-        setLoading(false)
-        setLoadedAsAdmin(isAdmin)
+        if (latest()) setLoading(false)
       })
-  }, [isAdmin])
+  }, [view, idle, isAdmin])
 
-  // Re-runs when sign-in status flips, so signing in pulls in the archived books.
+  // Re-runs when the view changes, so signing in brings the real library.
   useEffect(() => reload(), [reload])
 
   // Follows the device's copy: every save lands here without a refetch.
-  useEffect(() => watchBooks(isAdmin, setRows), [isAdmin])
+  useEffect(() => (idle ? undefined : watchBooks(isAdmin, (books) => setRows(() => books))), [idle, isAdmin, setRows])
 
   const applyBook = useCallback((book: Book) => {
     setRows((prev) => {
@@ -109,7 +128,7 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
       next[i] = book
       return next
     })
-  }, [])
+  }, [setRows])
 
   // A book's zone is derived from its theme. Re-derived here so that books read
   // from the device before the taxonomy arrived get theirs once it does.
@@ -168,11 +187,9 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
   const ownerMarkers = useMemo(() => taxonomies?.ownerMarkers ?? {}, [taxonomies])
   const activeBooks = useMemo(() => books.filter((b) => !b.archived), [books])
   const archivedBooks = useMemo(() => books.filter((b) => b.archived), [books])
-  // "Loading" only while there is nothing to show yet. Also for the render
-  // between someone signing in (or a remembered session being picked up) and
-  // their reload finishing, when the books on hand are still the public ones,
-  // without the archive.
-  const pending = (loading && (rows === null || taxonomies === null)) || (isAdmin && loadedAsAdmin === false && peekBooks(true) === null)
+  // "Loading" only while there is nothing to show yet, the moment between a
+  // change of view and its first read included.
+  const pending = !idle && (current === null || (loading && (rows === null || taxonomies === null)))
 
   const value = useMemo<CatalogContextValue>(
     () => ({

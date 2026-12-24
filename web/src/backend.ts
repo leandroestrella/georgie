@@ -1,65 +1,51 @@
 /**
- * The SPA's wiring to its backend: one client (which keeps what it reads on the
- * device, so a page opens on the last copy at once), who is signed in, and the
- * `books` table. Everything in `api/client.ts` and `auth/` goes through these.
+ * The SPA's wiring to its backend: who is signed in, and the library everything
+ * in `api/client.ts` and `auth/` goes through.
  *
- * With no backend URL configured the app runs on the mock fixtures instead: a
- * backend that lives in the page, signed in as a sample person, so the whole
- * UI — writes included — can be developed and tried with no server.
+ * There are two libraries, and which one answers is decided per call from who
+ * is looking (`viewFor`):
+ *  - the **real** one (the Worker in ../server, when `VITE_API_URL` is set), for
+ *    people who are signed in, and read-only for someone who opened a share
+ *    link (`share.ts`). Its client keeps what it reads on the device, so a page
+ *    opens on the last copy at once.
+ *  - the **demo**, a backend that lives in the page (`api/demo.ts`), for every
+ *    other visitor, and for everything when no backend is configured. Nothing
+ *    of it is kept.
  */
 import { createAuth } from '@lndrstrll/pomuku-auth'
-import { createClient, demoFetch } from '@lndrstrll/pomuku-data'
+import { createClient, type Client } from '@lndrstrll/pomuku-data'
 import { isLanguage } from '@lndrstrll/pomuku-i18n'
-import { makeId, type Book as BookRow } from '../../server/src/schema'
+import type { Book as BookRow } from '../../server/src/schema'
+import { DEMO_OWNER, demoBackend } from '@/api/demo'
 import { config, hasBackend } from '@/config'
-import { MOCK_BOOKS, MOCK_TAXONOMIES } from '@/api/mock'
 import { i18n } from '@/i18n'
+import { openedShared } from '@/share'
 
-/** The owner label mock mode is signed in as; mock writes are attributed to it. */
-export const MOCK_OWNER = 'leandro'
-
-/**
- * The mock backend: pomuku's in-page demo over the fixtures, plus the two
- * things of Georgie's own it has to imitate — the public reads, and a
- * call-number ID minted for every new book (never clashing with one in use).
- */
-function mockBackend(): typeof fetch {
-  const demo = demoFetch({
-    // A book's zone is derived, never stored.
-    tables: { books: MOCK_BOOKS.map(({ zone: _zone, ...book }) => book) },
-    routes: {
-      '/catalog': (tables) => ({ rows: tables.books!.filter((book) => !book.archived) }),
-      '/taxonomies': { taxonomies: MOCK_TAXONOMIES },
-      '/history': { entries: [] },
-    },
-  })
-  return async (input, init) => {
-    const request = new Request(input, init)
-    if (request.method !== 'POST' || !new URL(request.url).pathname.endsWith('/books')) return demo(request)
-    const fields = (await request.json()) as { title?: string; author?: string; year?: number | null }
-    const { rows } = (await (await demo(request.url)).json()) as { rows: { id: string }[] }
-    const used = new Set(rows.map((row) => row.id))
-    const base = makeId(fields.title ?? '', fields.author, fields.year)
-    let id = base
-    for (let n = 2; used.has(id); n++) id = `${base}-${n}`
-    return demo(request.url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...fields, id }) })
+function libraryOver(client: Client) {
+  return {
+    client,
+    /**
+     * Every book, archived ones included: only for people who may write, and
+     * kept on the device only while they are signed in. A shared view reads the
+     * public catalog instead (`GET /catalog`).
+     */
+    books: client.table<BookRow>('books', { scope: 'account' }),
   }
 }
 
-let mock = hasBackend ? null : mockBackend()
+const real = hasBackend ? libraryOver(createClient({ baseUrl: config.apiUrl, app: 'georgie' })) : null
 
-export const client = createClient({
-  baseUrl: hasBackend ? config.apiUrl : 'https://mock.invalid',
-  app: 'georgie',
-  // Mock mode keeps nothing, on the device or in memory: every read asks the
-  // in-page backend, which is instant.
-  ...(hasBackend ? {} : { fetch: (input, init) => mock!(input, init), storage: null, cacheMs: 0 }),
-})
+/** A demo starting from the clean sample. It keeps nothing: every read asks the in-page backend, which is instant. */
+function freshDemo() {
+  return libraryOver(createClient({ baseUrl: 'https://demo.invalid', app: 'georgie-demo', fetch: demoBackend(), storage: null, cacheMs: 0 }))
+}
+let demo = freshDemo()
 
 export const auth = createAuth({
-  client,
+  client: (real ?? demo).client,
   app: 'georgie',
-  demo: hasBackend ? undefined : { name: MOCK_OWNER, role: 'member' },
+  // With no backend there is nobody to sign in as: the app runs as a sample person.
+  demo: hasBackend ? undefined : { name: DEMO_OWNER, role: 'member' },
   // The language saved on the account, unless a link asked for one with `?lng=`.
   onLanguage: (language) => {
     if (isLanguage(language) && !new URLSearchParams(window.location.search).has('lng')) void i18n.changeLanguage(language)
@@ -67,13 +53,45 @@ export const auth = createAuth({
 })
 
 /**
- * Every book, archived ones included: only for people who are signed in, and
- * kept on the device only while they are. Visitors read the public catalog
- * instead (`GET /catalog`).
+ * What the person looking gets:
+ *  - `loading`: still finding out who they are; show neither library yet
+ *  - `account`: signed in and on the `Users` tab — the real library, editable
+ *  - `shared`: opened from a share link — the real library, read-only
+ *  - `denied`: signed in with Google, but not on the `Users` tab
+ *  - `demo`: any other visitor — the sample library, editable, nothing saved
  */
-export const booksTable = client.table<BookRow>('books', { scope: 'account' })
+export type View = 'loading' | 'account' | 'shared' | 'denied' | 'demo'
 
-/** Starts the mock backend over from the fixtures — used by tests. */
-export function resetMockBackend(): void {
-  if (!hasBackend) mock = mockBackend()
+/** The view for a sign-in state. */
+export function viewFor(state: { status: 'loading' | 'anonymous' | 'signed-in'; authorized: boolean }, shared = openedShared): View {
+  if (state.status === 'loading') return 'loading'
+  if (state.status === 'signed-in' && state.authorized) return 'account'
+  if (shared) return 'shared'
+  return state.status === 'signed-in' ? 'denied' : 'demo'
+}
+
+/** The library to ask right now. */
+export function library() {
+  return !real || viewFor(auth.getState()) === 'demo' ? demo : real
+}
+
+/** Starts the demo over from the clean sample. */
+export function resetDemo(): void {
+  demo = freshDemo()
+}
+
+// Signing out returns to a clean demo, not to what was tried before signing in.
+let wasSignedIn = false
+auth.subscribe(() => {
+  const signedIn = auth.getState().status === 'signed-in'
+  if (wasSignedIn && !signedIn) resetDemo()
+  wasSignedIn = signedIn
+})
+
+/**
+ * Tells the real backend someone opened the app, so it takes a look at the
+ * spreadsheet if its last look is a few minutes old. Once per page; never fails.
+ */
+export function visit(): void {
+  real?.client.visit()
 }

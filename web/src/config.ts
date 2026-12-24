@@ -10,7 +10,7 @@
  * cloning the repo can point their own instance at their own backend without
  * editing source — see `.env.example` and the README "run your own instance"
  * guide. The fallbacks below are empty on purpose: with no backend URL the app
- * runs on mock data.
+ * runs on the demo library (`api/demo.ts`).
  */
 export const config = {
   /** The backend's address, without `/api/v1`, e.g. https://georgie.<account>.workers.dev */
@@ -20,5 +20,5 @@ export const config = {
   googleClientId: import.meta.env.VITE_GOOGLE_CLIENT_ID ?? '',
 } as const
 
-/** True when the SPA has a backend URL to talk to (otherwise it runs on mock data). */
+/** True when the SPA has a backend URL to talk to (otherwise it runs on the demo library). */
 export const hasBackend = config.apiUrl.length > 0

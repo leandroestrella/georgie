@@ -17,7 +17,7 @@ jobs:
             web/package-lock.json
             server/package-lock.json
 
-      # Without VITE_API_URL the client falls back to mock mode (see
+      # Without VITE_API_URL the client falls back to the demo library (see
       # web/src/backend.ts) and would ship a fake-data app to production
       # rather than failing — so check before spending a build on it.
       - name: Check backend config is present
@@ -28,7 +28,7 @@ jobs:
           VITE_API_URL: ${{ secrets.VITE_API_URL }}
           VITE_GOOGLE_CLIENT_ID: ${{ secrets.VITE_GOOGLE_CLIENT_ID }}
         run: |
-          test -n "$VITE_API_URL" || { echo "::error::VITE_API_URL secret is empty — the build would ship in mock mode."; exit 1; }
+          test -n "$VITE_API_URL" || { echo "::error::VITE_API_URL secret is empty — the build would ship with the demo library only."; exit 1; }
           test -n "$VITE_GOOGLE_CLIENT_ID" || { echo "::error::VITE_GOOGLE_CLIENT_ID secret is empty — sign-in would be disabled."; exit 1; }
 
       - name: Install dependencies

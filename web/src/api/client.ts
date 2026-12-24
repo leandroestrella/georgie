@@ -9,9 +9,11 @@
  * in place. A save made from an outdated copy is refused by the backend, and
  * the copies then show the row as it is now.
  *
- * Visitors read the public catalog (`GET /catalog`, archived books left out);
- * signed-in people read and write the `books` table itself. With no backend
- * configured, all of it runs against the mock fixtures (see `backend.ts`).
+ * Signed-in people read and write the `books` table itself; someone who opened
+ * a share link reads the public catalog (`GET /catalog`: no archived books, and
+ * nobody's name for a loan or an exchange). Other visitors, and an app with no
+ * backend configured, get the same functions over the demo library that lives
+ * in the page (see `backend.ts`, which decides per call).
  *
  * The backend sends an empty field as `null` and doesn't store a book's zone;
  * `toBook` gives pages the shape they have always had ('' / [] / false, and the
@@ -19,7 +21,7 @@
  */
 import { ApiError as BackendError } from '@lndrstrll/pomuku-data'
 import type { Book as BookRow } from '../../../server/src/schema'
-import { booksTable, client, resetMockBackend } from '@/backend'
+import { library } from '@/backend'
 import type { Book, BookPatch, ExchangeInput, ExchangeStatus, HistoryEntry, LoanInput, NewBook, Taxonomies } from './types'
 
 /** Raised when the backend refuses a request or can't be reached. */
@@ -37,7 +39,7 @@ const TAXONOMIES = 'taxonomies'
 
 /** Theme → parent zone, from the taxonomy last read (empty until one has been). */
 function themeToZone(): Record<string, string> {
-  return client.peek<{ taxonomies: Taxonomies }>(TAXONOMIES)?.taxonomies.themeToZone ?? {}
+  return library().client.peek<{ taxonomies: Taxonomies }>(TAXONOMIES)?.taxonomies.themeToZone ?? {}
 }
 
 /** A backend row as the pages know a book. */
@@ -81,7 +83,7 @@ function toFields(patch: BookPatch | NewBook): Partial<Omit<BookRow, 'id' | 'rev
 
 /** Fetches the public catalog (archived books excluded server-side). */
 export async function getBooks(): Promise<Book[]> {
-  const [{ rows }] = await Promise.all([client.read<{ rows: Row[] }>(CATALOG, '/catalog'), getTaxonomies()])
+  const [{ rows }] = await Promise.all([library().client.read<{ rows: Row[] }>(CATALOG, '/catalog'), getTaxonomies()])
   return rows.map(toBook)
 }
 
@@ -91,18 +93,18 @@ export async function getBook(id: string): Promise<Book | null> {
   return books.find((b) => b.id === id) ?? null
 }
 
-/** Signed-in read that INCLUDES archived books (the public read hides them). */
+/** The whole table, archived books INCLUDED (the public read hides them): for whoever may write. */
 export async function getAllBooks(): Promise<Book[]> {
-  const [rows] = await Promise.all([booksTable.list(), getTaxonomies()])
+  const [rows] = await Promise.all([library().books.list(), getTaxonomies()])
   return rows.map(toBook)
 }
 
 /**
  * The copy of the books kept on this device, to show at once; `null` on a
- * first visit. `signedIn` picks whose copy: the whole table, or the public catalog.
+ * first visit. `whole` picks which copy: the whole table, or the public catalog.
  */
-export function peekBooks(signedIn: boolean): Book[] | null {
-  const rows = signedIn ? booksTable.peek() : (client.peek<{ rows: Row[] }>(CATALOG)?.rows ?? null)
+export function peekBooks(whole: boolean): Book[] | null {
+  const rows = whole ? library().books.peek() : (library().client.peek<{ rows: Row[] }>(CATALOG)?.rows ?? null)
   return rows ? rows.map(toBook) : null
 }
 
@@ -111,19 +113,19 @@ export function peekBooks(signedIn: boolean): Book[] | null {
  * read arriving, a save, a refused save bringing the row as it is now. Returns
  * the function that stops it.
  */
-export function watchBooks(signedIn: boolean, listener: (books: Book[]) => void): () => void {
-  if (signedIn) return booksTable.onFresh((rows) => listener(rows.map(toBook)))
-  return client.onFresh<{ rows: Row[] } | null>(CATALOG, (answer) => answer && listener(answer.rows.map(toBook)))
+export function watchBooks(whole: boolean, listener: (books: Book[]) => void): () => void {
+  if (whole) return library().books.onFresh((rows) => listener(rows.map(toBook)))
+  return library().client.onFresh<{ rows: Row[] } | null>(CATALOG, (answer) => answer && listener(answer.rows.map(toBook)))
 }
 
 /** Fetches the taxonomy (zones/themes/owners/languages). */
 export async function getTaxonomies(): Promise<Taxonomies> {
-  return (await client.read<{ taxonomies: Taxonomies }>(TAXONOMIES, '/taxonomies')).taxonomies
+  return (await library().client.read<{ taxonomies: Taxonomies }>(TAXONOMIES, '/taxonomies')).taxonomies
 }
 
 /** The copy of the taxonomy kept on this device; `null` on a first visit. */
 export function peekTaxonomies(): Taxonomies | null {
-  return client.peek<{ taxonomies: Taxonomies }>(TAXONOMIES)?.taxonomies ?? null
+  return library().client.peek<{ taxonomies: Taxonomies }>(TAXONOMIES)?.taxonomies ?? null
 }
 
 /** One entry of the backend's log: who changed which row of which table, and how. */
@@ -156,7 +158,7 @@ export function historyAction(action: LogEntry['action'], changes: string): Hist
 
 /** Signed-in read: the log of every change to a book, newest first. */
 export async function getHistory(): Promise<HistoryEntry[]> {
-  const { entries } = await client.request<{ entries: LogEntry[] }>('GET', '/history?limit=500')
+  const { entries } = await library().client.request<{ entries: LogEntry[] }>('GET', '/history?limit=500')
   return entries
     .filter((entry) => entry.entity === 'books')
     .map((entry) => ({
@@ -176,16 +178,16 @@ export async function getHistory(): Promise<HistoryEntry[]> {
 
 /** The `rev` of the device's copy of a book, so a save made from an outdated copy is refused. */
 function revOf(id: string): number | undefined {
-  return booksTable.peek()?.find((row) => row.id === id)?.rev || undefined
+  return library().books.peek()?.find((row) => row.id === id)?.rev || undefined
 }
 
 async function patch(id: string, fields: BookPatch): Promise<Book> {
-  return toBook(await booksTable.update(id, toFields(fields), revOf(id)))
+  return toBook(await library().books.update(id, toFields(fields), revOf(id)))
 }
 
 /** Creates a book; the backend assigns its immutable ID. */
 export async function addBook(book: NewBook): Promise<Book> {
-  return toBook(await booksTable.create(toFields(book)))
+  return toBook(await library().books.create(toFields(book)))
 }
 
 /** Applies a partial patch to an existing book. */
@@ -236,7 +238,7 @@ export async function setExchange(id: string, exchange: ExchangeInput | null): P
  * Returns BOTH books, for callers that keep their own copy of either.
  */
 export async function completeExchange(id: string): Promise<{ book: Book; linked: Book | null }> {
-  const linkedId = (await booksTable.get(id))?.exchangeLink
+  const linkedId = (await library().books.get(id))?.exchangeLink
   const book = await patch(id, { exchangeStatus: '', exchangeNote: '', exchangeLink: '', archived: true })
   let linked: Book | null = null
   if (linkedId) {
@@ -259,8 +261,8 @@ export async function saveCover(
   id: string,
   source: { url: string } | { image: string; contentType: string },
 ): Promise<Book> {
-  const { row } = await client.request<{ row: BookRow }>('POST', `/books/${encodeURIComponent(id)}/cover`, source)
-  booksTable.keep(row)
+  const { row } = await library().client.request<{ row: BookRow }>('POST', `/books/${encodeURIComponent(id)}/cover`, source)
+  library().books.keep(row)
   return toBook(row)
 }
 
@@ -272,9 +274,4 @@ export async function saveCover(
 function todayIso(): string {
   const now = new Date()
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
-}
-
-/** Resets the mock backend to its fixtures — used by tests. */
-export function __resetMockStore(): void {
-  resetMockBackend()
 }

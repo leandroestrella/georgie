@@ -41,8 +41,8 @@ same owner markers automatically — there's no separate reader column.
 ## After editing the sheet
 
 Run **Sync → Sync now** from the sheet's menu (or wait for the next visit to pick
-the edit up), then reload the app. Reads are public, so no sign-in is needed to
-see the new markers. The columns are found by header name, so adding or removing
+the edit up), then reload the app, signed in or from a share link (other visitors
+see the demo library, which has markers of its own). The columns are found by header name, so adding or removing
 them needs no code change.
 
 ## Fallbacks (so nothing looks broken)

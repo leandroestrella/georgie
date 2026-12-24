@@ -8,13 +8,30 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 const API = 'https://georgie.example.workers.dev'
 
-/** Fresh import of the client (and its wiring) with the backend URL stubbed in. */
-async function loadClient() {
+/**
+ * Fresh import of the client (and its wiring) with the backend URL stubbed in,
+ * as seen by a signed-in person, someone who opened a share link, or a visitor.
+ */
+async function loadClient(as: 'account' | 'shared' | 'visitor' = 'account') {
   vi.resetModules()
   vi.stubEnv('VITE_API_URL', API)
+  vi.doMock('@/share', async (original) => ({ ...(await original<typeof import('@/share')>()), openedShared: as === 'shared' }))
   const client = await import('./client')
   const backend = await import('@/backend')
+  if (as === 'account') await signIn(backend)
   return { ...client, backend }
+}
+
+/** Signs in for real, against a backend that knows the person (or, with `known` false, doesn't). */
+async function signIn({ auth }: typeof import('@/backend'), known = true) {
+  const claims = btoa(JSON.stringify({ sub: 'a', given_name: 'Leandro' }))
+  mockBackend({
+    'POST /session': known
+      ? { ok: true, token: 'pms_session', expiresAt: '2099-01-01T00:00:00.000Z', user: { name: 'leandro', role: 'member', language: '' } }
+      : { status: 403, body: { ok: false, error: 'not on the list' } },
+    'DELETE /session': { ok: true },
+  })
+  await auth.credential(`x.${claims}.x`)
 }
 
 afterEach(() => {
@@ -57,9 +74,50 @@ const ROW = {
   readBy: null, borrowed: null, borrowerName: null, loanDate: null, exchangeStatus: null, exchangeNote: null, exchangeLink: null, archived: false,
 }
 
+describe('which library answers', () => {
+  it('a visitor gets the demo, reads and writes alike, and the backend is never asked', async () => {
+    const { getAllBooks, getTaxonomies, addBook, updateBook, backend } = await loadClient('visitor')
+    const calls = mockBackend({})
+    expect(backend.viewFor(backend.auth.getState())).toBe('demo')
+    const books = await getAllBooks()
+    expect(books.map((book) => book.author)).toContain('Dante Alighieri')
+    expect((await getTaxonomies()).owners).toEqual(['ada', 'bruno', 'celia'])
+    await updateBook(books[0]!.id, { title: 'changed in the demo' })
+    await addBook({ title: 'added in the demo' } as never)
+    expect(calls).toEqual([])
+  })
+
+  it('signing in brings the real library, and signing out a clean demo', async () => {
+    const { getAllBooks, addBook, backend } = await loadClient('visitor')
+    await addBook({ title: 'added in the demo' } as never)
+    await signIn(backend)
+    expect(backend.viewFor(backend.auth.getState())).toBe('account')
+    mockBackend({ 'GET /books': { ok: true, rows: [ROW] }, 'GET /taxonomies': { ok: true, taxonomies: TAXONOMIES }, 'DELETE /session': { ok: true } })
+    expect((await getAllBooks()).map((book) => book.id)).toEqual(['ORW-198-1950'])
+    await backend.auth.signOut()
+    const books = await getAllBooks()
+    expect(books).toHaveLength(30)
+    expect(books.some((book) => book.title === 'added in the demo')).toBe(false)
+  })
+
+  it('someone google knows but the library does not is told so, unless they came with a share link', async () => {
+    const { backend } = await loadClient('visitor')
+    await signIn(backend, false)
+    expect(backend.viewFor(backend.auth.getState())).toBe('denied')
+    expect(backend.viewFor(backend.auth.getState(), true)).toBe('shared')
+  })
+
+  it('a share link gives way to being signed in, and nothing is settled while a session is checked', async () => {
+    const { backend } = await loadClient('shared')
+    expect(backend.viewFor({ status: 'anonymous', authorized: false })).toBe('shared')
+    expect(backend.viewFor({ status: 'signed-in', authorized: true })).toBe('account')
+    expect(backend.viewFor({ status: 'loading', authorized: false })).toBe('loading')
+  })
+})
+
 describe('backend reads', () => {
   it('getBooks reads the public catalog and the taxonomy, and gives pages the shape they expect', async () => {
-    const { getBooks } = await loadClient()
+    const { getBooks } = await loadClient('shared')
     const calls = mockBackend({ 'GET /catalog': { ok: true, rows: [ROW] }, 'GET /taxonomies': { ok: true, taxonomies: TAXONOMIES } })
     const [book] = await getBooks()
     expect(calls.map((call) => `${call.method} ${call.path}`).sort()).toEqual(['GET /catalog', 'GET /taxonomies'])
@@ -73,7 +131,7 @@ describe('backend reads', () => {
   })
 
   it('keeps what it read: a second read within moments asks nothing, and the copy can be shown at once', async () => {
-    const { getBooks, peekBooks, peekTaxonomies } = await loadClient()
+    const { getBooks, peekBooks, peekTaxonomies } = await loadClient('shared')
     const calls = mockBackend({ 'GET /catalog': { ok: true, rows: [ROW] }, 'GET /taxonomies': { ok: true, taxonomies: TAXONOMIES } })
     expect(peekBooks(false)).toBeNull()
     await getBooks()
@@ -84,8 +142,7 @@ describe('backend reads', () => {
   })
 
   it('getHistory shows changes to books only, naming each by what its diff amounts to', async () => {
-    const { getHistory, backend } = await loadClient()
-    backend.client.signIn({ token: 'pms_session', account: 'a' })
+    const { getHistory } = await loadClient()
     const entry = (seq: number, action: string, changes: string, entity = 'books') => ({ seq, at: '2026-10-03T10:00:00.000Z', actor: 'leandro', actorKind: 'person', action, entity, entityId: 'ORW-198-1950', label: '1984', changes })
     const calls = mockBackend({
       'GET /history?limit=500': {
@@ -114,8 +171,7 @@ describe('backend reads', () => {
 
 describe('backend writes', () => {
   it('updateBook PATCHes only the fields given, with the session and the rev of the copy it was made from', async () => {
-    const { getAllBooks, updateBook, peekBooks, backend } = await loadClient()
-    backend.client.signIn({ token: 'pms_session', account: 'a' })
+    const { getAllBooks, updateBook, peekBooks } = await loadClient()
     const calls = mockBackend({
       'GET /books': { ok: true, rows: [ROW] },
       'GET /taxonomies': { ok: true, taxonomies: TAXONOMIES },
@@ -136,8 +192,7 @@ describe('backend writes', () => {
   })
 
   it('addBook POSTs the new book and returns it with the id the backend minted', async () => {
-    const { addBook, backend } = await loadClient()
-    backend.client.signIn({ token: 'pms_session', account: 'a' })
+    const { addBook } = await loadClient()
     const calls = mockBackend({ 'POST /books': { status: 201, body: { ok: true, row: { ...ROW, rev: 1 } } } })
     const created = await addBook({ title: '1984', author: 'George Orwell', year: 1950 } as never)
     expect(created.id).toBe('ORW-198-1950')
@@ -145,8 +200,7 @@ describe('backend writes', () => {
   })
 
   it('a save made from an outdated copy is refused, and the copy then shows the row as it is now', async () => {
-    const { getAllBooks, setLoan, peekBooks, backend } = await loadClient()
-    backend.client.signIn({ token: 'pms_session', account: 'a' })
+    const { getAllBooks, setLoan, peekBooks } = await loadClient()
     const latest = { ...ROW, rev: 4, publisher: 'Mondadori' }
     mockBackend({
       'GET /books': { ok: true, rows: [ROW] },
@@ -159,8 +213,7 @@ describe('backend writes', () => {
   })
 
   it('saveCover posts to the book\'s cover endpoint and keeps the row that comes back', async () => {
-    const { getAllBooks, saveCover, peekBooks, backend } = await loadClient()
-    backend.client.signIn({ token: 'pms_session', account: 'a' })
+    const { getAllBooks, saveCover, peekBooks } = await loadClient()
     const calls = mockBackend({
       'GET /books': { ok: true, rows: [ROW] },
       'GET /taxonomies': { ok: true, taxonomies: TAXONOMIES },
@@ -186,7 +239,7 @@ describe('error handling', () => {
   it('tries a read again when the backend cannot be reached, then gives up with an ApiError', async () => {
     vi.useFakeTimers()
     try {
-      const { getBooks, ApiError } = await loadClient()
+      const { getBooks, ApiError } = await loadClient('shared')
       const fetchMock = vi.fn(async () => {
         throw new Error('boom')
       })

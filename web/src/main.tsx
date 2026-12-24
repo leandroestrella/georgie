@@ -7,13 +7,13 @@ import './index.css'
 import { i18n } from './i18n'
 import App from './App.tsx'
 import { AuthProvider } from './auth/AuthProvider.tsx'
-import { client } from './backend.ts'
+import { visit } from './backend.ts'
 import { CatalogProvider } from './catalog/CatalogProvider.tsx'
 
 // Someone opened the app: the backend takes a look at the spreadsheet, if its
 // last look is a few minutes old, so edits made there show up without anyone
 // asking. Once per page load; never fails.
-client.visit()
+visit()
 
 // Georgie in every size the shared components draw a mascot at: still on the
 // sign-in wall, animated in the footer and in the loading bubble.

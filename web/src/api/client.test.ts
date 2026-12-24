@@ -1,24 +1,29 @@
 /**
- * Client tests in MOCK mode (no VITE_API_URL configured → hasBackend is false).
- * These verify the offline in-memory store the UI develops against.
+ * Client tests over the DEMO library (no VITE_API_URL configured, so everything
+ * is answered by the backend that lives in the page).
  */
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import {
-  __resetMockStore,
   addBook,
   completeExchange,
   deleteBook,
   getBook,
+  getAllBooks,
   getBooks,
+  getHistory,
   getTaxonomies,
   restoreBook,
+  saveCover,
   setExchange,
   setLoan,
   updateBook,
 } from './client'
+import { resetDemo } from '@/backend'
+import { isValidIsbn } from '@/catalog/validation'
+import { DEMO_BOOKS } from './demo'
 import type { NewBook } from './types'
 
-afterEach(() => __resetMockStore())
+afterEach(() => resetDemo())
 
 const draft = (over: Partial<NewBook> = {}): NewBook => ({
   title: 'Test Book',
@@ -31,7 +36,7 @@ const draft = (over: Partial<NewBook> = {}): NewBook => ({
   originalLanguage: 'English',
   coverUrl: '',
   theme: 'Poetry & Verse',
-  owner: 'leandro',
+  owner: 'ada',
   referenceUrl: '',
   readBy: [],
   borrowed: false,
@@ -44,6 +49,41 @@ const draft = (over: Partial<NewBook> = {}): NewBook => ({
   ...over,
 })
 
+describe('the demo books', () => {
+  it('are thirty at most, ten in each language, with the authors chosen for it', () => {
+    expect(DEMO_BOOKS.length).toBeLessThanOrEqual(30)
+    for (const language of ['English', 'Italian', 'Spanish']) expect(DEMO_BOOKS.filter((b) => b.language.includes(language))).toHaveLength(10)
+    const authors = DEMO_BOOKS.map((b) => b.author)
+    for (const author of [
+      'William Shakespeare', 'Mary Shelley', 'Emma Goldman', 'George Orwell',
+      'Dante Alighieri', 'Natalia Ginzburg', 'Oriana Fallaci', 'Umberto Eco',
+      'Miguel de Cervantes', 'Jorge Luis Borges', 'Mariana Enríquez', 'Mónica Ojeda',
+    ]) expect(authors).toContain(author)
+  })
+
+  it('each have their own id, a valid isbn, a cover, and a theme and people the demo knows', async () => {
+    const { themeToZone, owners, users } = await getTaxonomies()
+    expect(new Set(DEMO_BOOKS.map((b) => b.id)).size).toBe(DEMO_BOOKS.length)
+    for (const b of DEMO_BOOKS) {
+      expect(isValidIsbn(b.isbn), b.title).toBe(true)
+      expect(b.coverUrl, b.title).toMatch(/^https:/)
+      expect(themeToZone[b.theme], b.title).toBeTruthy()
+      for (const owner of b.owner.split(', ')) expect(owners).toContain(owner)
+      for (const reader of b.readBy) expect(users).toContain(reader)
+    }
+  })
+
+  it('show a loan, an exchange and an archived book, and a past whose entries lead to books', async () => {
+    const books = await getAllBooks()
+    expect(books.some((b) => b.borrowed && b.borrowerName)).toBe(true)
+    expect(books.some((b) => b.exchangeStatus === 'offered')).toBe(true)
+    expect(books.some((b) => b.archived)).toBe(true)
+    const history = await getHistory()
+    expect(history.length).toBeGreaterThan(0)
+    for (const entry of history) expect(books.some((b) => b.id === entry.entityId)).toBe(true)
+  })
+})
+
 describe('reads', () => {
   it('getBooks returns fixtures and excludes archived', async () => {
     const books = await getBooks()
@@ -54,7 +94,7 @@ describe('reads', () => {
   it('getTaxonomies exposes zones, owners and languages', async () => {
     const tax = await getTaxonomies()
     expect(tax.zones.length).toBe(8)
-    expect(tax.owners).toContain('maria')
+    expect(tax.owners).toContain('ada')
     expect(tax.languages).toContain('English')
     // every theme maps back to a zone
     for (const zone of tax.zones)
@@ -76,6 +116,9 @@ describe('reads', () => {
 })
 
 describe('writes', () => {
+  // The app always has the taxonomy on hand before a write; a book's zone is derived from it.
+  beforeEach(() => getTaxonomies())
+
   it('addBook assigns a call-number id and derives the zone', async () => {
     const book = await addBook(draft({ title: '1984', author: 'George Orwell', year: 1950 }))
     expect(book.id).toBe('ORW-198-1950')
@@ -116,6 +159,19 @@ describe('writes', () => {
     expect(returned.borrowed).toBe(false)
     expect(returned.borrowerName).toBe('')
     expect(returned.loanDate).toBe('')
+  })
+
+  it('saveCover keeps the address, or the photo itself, on the book', async () => {
+    const book = await addBook(draft())
+    expect((await saveCover(book.id, { url: 'https://example.com/a.jpg' })).coverUrl).toBe('https://example.com/a.jpg')
+    expect((await saveCover(book.id, { image: 'AAAA', contentType: 'image/png' })).coverUrl).toBe('data:image/png;base64,AAAA')
+  })
+
+  it('resetDemo starts over from the clean sample', async () => {
+    const book = await addBook(draft())
+    resetDemo()
+    expect(await getBook(book.id)).toBeNull()
+    expect(await getAllBooks()).toHaveLength(DEMO_BOOKS.length)
   })
 
   it('updateBook throws for an unknown id', async () => {
