@@ -8,8 +8,8 @@
  * this file adds the books and what is Georgie's own — the public reads, the
  * call-number IDs and the covers.
  *
- * Thirty books at most, ten each from English, Italian and Spanish-language
- * literature. The editions are real; the people who own, read and borrow them
+ * Thirty books at most, ten each in English, Italian and Spanish, with at least
+ * one on the shelf for every theme. The editions are real; the people who own, read and borrow them
  * are invented.
  */
 import { demoFetch } from '@lndrstrll/pomuku-data'
@@ -467,7 +467,7 @@ const cover = (id: number) => `https://covers.openlibrary.org/b/id/${id}-M.jpg`
 
 type DemoBook = Omit<Book, 'zone'>
 
-/** Fills in what most of the books share. Each one is read in the language it was written in. */
+/** Fills in what most of the books share. Unless it says otherwise, a book is in the language it was written in. */
 function book(fields: Partial<DemoBook> & Pick<DemoBook, 'title' | 'author' | 'year' | 'language'>): DemoBook {
   return {
     id: makeId(fields.title, fields.author, fields.year),
@@ -496,32 +496,32 @@ export const DEMO_BOOKS: DemoBook[] = [
   book({ title: 'Frankenstein', author: 'Mary Shelley', year: 2018, publisher: 'Penguin Books', isbn: '9780143131847', language: ['English'], coverUrl: cover(11466753), theme: 'Other Worlds & Futures', owner: 'celia', readBy: ['celia'], borrowed: true, borrowerName: 'percy', loanDate: '2026-10-31' }),
   book({ title: 'Anarchism and Other Essays', author: 'Emma Goldman', year: 1969, publisher: 'Dover Publications', isbn: '0486224848', language: ['English'], coverUrl: cover(6289488), theme: 'Activism & Dissent', owner: 'bruno', readBy: ['bruno'] }),
   book({ title: 'Nineteen Eighty-Four', author: 'George Orwell', year: 2015, publisher: 'Penguin Books', isbn: '9780143425809', language: ['English'], coverUrl: cover(15257423), theme: 'Other Worlds & Futures', owner: 'ada, bruno', readBy: ['ada', 'bruno', 'celia'] }),
-  book({ title: 'Homage to Catalonia', author: 'George Orwell', year: 2000, publisher: 'Penguin Books', isbn: '9780141183053', language: ['English'], coverUrl: cover(7282177), theme: 'History & Geopolitics', owner: 'bruno', readBy: [] }),
-  book({ title: 'Pride and Prejudice', author: 'Jane Austen', year: 2001, publisher: 'W. W. Norton & Company', isbn: '9780393976045', language: ['English'], coverUrl: cover(8467244), theme: 'Classics & Canon', owner: 'celia', readBy: ['ada', 'celia'] }),
+  book({ title: 'Homage to Catalonia', author: 'George Orwell', year: 2000, publisher: 'Penguin Books', isbn: '9780141183053', language: ['English'], coverUrl: cover(7282177), theme: 'History & Geopolitics', owner: 'bruno', readBy: [], exchangeStatus: 'offered' }),
   book({ title: 'A Room of One’s Own', author: 'Virginia Woolf', year: 2002, publisher: 'Penguin Books', isbn: '9780141183534', language: ['English'], coverUrl: cover(107866), theme: 'Philosophy of Existence', owner: 'ada', readBy: ['ada'] }),
   book({ title: 'Beloved', author: 'Toni Morrison', year: 2004, publisher: 'Vintage International', isbn: '1400033411', language: ['English'], coverUrl: cover(15169554), theme: 'Contemporary Fiction — Anglophone', owner: 'ada', readBy: [] }),
-  book({ title: 'The Left Hand of Darkness', author: 'Ursula K. Le Guin', year: 2019, publisher: 'Ace Books', isbn: '9780441478125', language: ['English'], coverUrl: cover(15284998), theme: 'Other Worlds & Futures', owner: 'celia', readBy: ['celia'] }),
-  book({ title: 'Leaves of Grass', author: 'Walt Whitman', year: 2005, publisher: 'Penguin Books', isbn: '014303927X', language: ['English'], coverUrl: cover(111496), theme: 'Poetry & Verse', owner: 'bruno', readBy: [], exchangeStatus: 'offered' }),
+  book({ title: 'Venice for Pleasure', author: 'J. G. Links', year: 2000, publisher: 'Pallas Athene', isbn: '9781873429402', language: ['English'], coverUrl: cover(922144), theme: 'Travel Guides', owner: 'celia', readBy: ['celia'] }),
+  book({ title: 'Grapefruit', author: 'Yoko Ono', year: 2000, publisher: 'Simon & Schuster', isbn: '0743201108', language: ['English'], coverUrl: cover(471152), theme: 'Exhibitions & Artist Books', owner: 'ada', readBy: ['ada', 'celia'] }),
+  book({ title: 'Silence', author: 'John Cage', year: 1973, publisher: 'Marion Boyars', isbn: '9780714510439', language: ['English'], coverUrl: cover(452775), theme: 'Sound & Music', owner: 'bruno', readBy: [] }),
   book({ title: 'La Divina Commedia', author: 'Dante Alighieri', year: 2008, publisher: 'Le Lettere', isbn: '9788860871251', language: ['Italian'], coverUrl: cover(14314012), theme: 'Poetry & Verse', owner: 'bruno', readBy: ['bruno'] }),
   book({ title: 'Lessico famigliare', author: 'Natalia Ginzburg', year: 1999, publisher: 'Einaudi', isbn: '9788806174293', language: ['Italian'], coverUrl: cover(8366771), theme: 'Memoir, Diaries & Letters', owner: 'ada', readBy: ['ada', 'celia'] }),
   book({ title: 'Un uomo', author: 'Oriana Fallaci', year: 1993, publisher: 'Rizzoli', isbn: '8817453749', language: ['Italian'], coverUrl: cover(7099824), theme: 'Activism & Dissent', owner: 'bruno', readBy: [] }),
   book({ title: 'Il nome della rosa', author: 'Umberto Eco', year: 2018, publisher: 'Bompiani', isbn: '9788845296833', language: ['Italian'], coverUrl: cover(12587839), theme: 'Contemporary Fiction — Italian', owner: 'ada, celia', readBy: ['ada'] }),
-  book({ title: 'Come si fa una tesi di laurea', author: 'Umberto Eco', year: 2022, publisher: 'La nave di Teseo', isbn: '9788893441711', language: ['Italian'], coverUrl: cover(15242198), theme: 'Manuals, Craft & Cooking', owner: 'celia', readBy: ['celia'] }),
-  book({ title: 'Le città invisibili', author: 'Italo Calvino', year: 1993, publisher: 'Mondadori', isbn: '8804425547', language: ['Italian'], coverUrl: cover(9063085), theme: 'Contemporary Fiction — Italian', owner: 'ada', readBy: ['ada', 'bruno', 'celia'] }),
-  book({ title: 'Se questo è un uomo', author: 'Primo Levi', year: 2014, publisher: 'Einaudi', isbn: '9788806219352', language: ['Italian'], coverUrl: cover(12311586), theme: 'Memoir, Diaries & Letters', owner: 'bruno', readBy: ['bruno'] }),
-  book({ title: 'Decameron', author: 'Giovanni Boccaccio', year: 2015, publisher: 'Mondadori', isbn: '9788804654018', language: ['Italian'], coverUrl: cover(12632872), theme: 'Classics & Canon', owner: 'celia', readBy: [] }),
-  book({ title: 'I promessi sposi', author: 'Alessandro Manzoni', year: 1990, publisher: 'Mondadori', isbn: '8804331720', language: ['Italian'], coverUrl: cover(11655507), theme: 'Classics & Canon', owner: 'bruno', readBy: ['celia'], archived: true }),
-  book({ title: 'L’amica geniale', author: 'Elena Ferrante', year: 2011, publisher: 'Edizioni e/o', isbn: '9788866320326', language: ['Italian'], coverUrl: cover(8277775), theme: 'Contemporary Fiction — Italian', owner: 'celia', readBy: ['ada', 'celia'] }),
+  book({ title: 'Apocalittici e integrati', author: 'Umberto Eco', year: 1984, publisher: 'Bompiani', isbn: '9788845220265', language: ['Italian'], coverUrl: cover(9269453), theme: 'Digital & Media Theory', owner: 'bruno', readBy: ['bruno'] }),
+  book({ title: 'Storia della bellezza', author: 'Umberto Eco', year: 2004, publisher: 'Bompiani', isbn: '8845232492', language: ['Italian'], coverUrl: cover(7089035), theme: 'Art History & Criticism', owner: 'ada', readBy: [] }),
+  book({ title: 'Cristo si è fermato a Eboli', author: 'Carlo Levi', year: 2005, publisher: 'Einaudi', isbn: '9788806204716', language: ['Italian'], coverUrl: cover(10795707), theme: 'Travel Writing & Place', owner: 'celia', readBy: ['ada', 'celia'] }),
+  book({ title: 'Da cosa nasce cosa', author: 'Bruno Munari', year: 2010, publisher: 'Laterza', isbn: '9788842051176', language: ['Italian'], coverUrl: cover(9115372), theme: 'Architecture & Design', owner: 'ada', readBy: ['ada'] }),
+  book({ title: 'Dialogo sopra i due massimi sistemi del mondo', author: 'Galileo Galilei', year: 1988, publisher: 'Studio Tesi', isbn: '8876921109', language: ['Italian'], coverUrl: cover(5295154), theme: 'Science & Cosmos', owner: 'bruno', readBy: [] }),
+  book({ title: 'La scienza in cucina e l’arte di mangiar bene', author: 'Pellegrino Artusi', year: 2018, publisher: 'Giunti', isbn: '9788809869455', language: ['Italian'], coverUrl: cover(14577485), theme: 'Manuals, Craft & Cooking', owner: 'celia', readBy: ['bruno', 'celia'] }),
   book({ title: 'Don Quijote de la Mancha', author: 'Miguel de Cervantes', year: 2010, publisher: 'Vintage Español', isbn: '9780307475411', language: ['Spanish'], coverUrl: cover(7508965), theme: 'Classics & Canon', owner: 'ada', readBy: ['bruno'] }),
   book({ title: 'Ficciones', author: 'Jorge Luis Borges', year: 2011, publisher: 'Debolsillo', isbn: '9788499089508', language: ['Spanish'], coverUrl: cover(6956140), theme: 'Contemporary Fiction — Iberoamerican', owner: 'bruno', readBy: ['ada', 'bruno'] }),
   book({ title: 'Nuestra parte de noche', author: 'Mariana Enríquez', year: 2019, publisher: 'Anagrama', isbn: '9788433998859', language: ['Spanish'], coverUrl: cover(10239068), theme: 'Contemporary Fiction — Iberoamerican', owner: 'celia', readBy: ['celia'] }),
   book({ title: 'Mandíbula', author: 'Mónica Ojeda', year: 2018, publisher: 'Candaya', isbn: '9788415934493', language: ['Spanish'], coverUrl: cover(8150227), theme: 'Contemporary Fiction — Iberoamerican', owner: 'celia', readBy: [] }),
-  book({ title: 'Cien años de soledad', author: 'Gabriel García Márquez', year: 2007, publisher: 'Alfaguara', isbn: '9788420471839', language: ['Spanish'], coverUrl: cover(15772678), theme: 'Contemporary Fiction — Iberoamerican', owner: 'ada', readBy: ['ada', 'bruno'] }),
-  book({ title: 'Rayuela', author: 'Julio Cortázar', year: 2012, publisher: 'Cátedra', isbn: '9788437624747', language: ['Spanish'], coverUrl: cover(7271461), theme: 'Contemporary Fiction — Iberoamerican', owner: 'bruno', readBy: [] }),
-  book({ title: 'Pedro Páramo', author: 'Juan Rulfo', year: 2006, publisher: 'Anagrama', isbn: '9788433920706', language: ['Spanish'], coverUrl: cover(2270161), theme: 'Contemporary Fiction — Iberoamerican', owner: 'ada', readBy: ['ada'] }),
-  book({ title: 'Veinte poemas de amor y una canción desesperada', author: 'Pablo Neruda', year: 2008, publisher: 'Cátedra', isbn: '9788437624662', language: ['Spanish'], coverUrl: cover(13227181), theme: 'Poetry & Verse', owner: 'celia', readBy: [] }),
-  book({ title: 'La casa de los espíritus', author: 'Isabel Allende', year: 2020, publisher: 'Debolsillo', isbn: '9788466353489', language: ['Spanish'], coverUrl: cover(12726378), theme: 'Contemporary Fiction — Iberoamerican', owner: 'celia', readBy: ['celia'] }),
-  book({ title: 'Las venas abiertas de América Latina', author: 'Eduardo Galeano', year: 2007, publisher: 'Siglo XXI', isbn: '9788432311451', language: ['Spanish'], coverUrl: cover(15205244), theme: 'History & Geopolitics', owner: 'bruno', readBy: ['bruno'] }),
+  book({ title: 'Cien años de soledad', author: 'Gabriel García Márquez', year: 2007, publisher: 'Alfaguara', isbn: '9788420471839', language: ['Spanish'], coverUrl: cover(15772678), theme: 'Contemporary Fiction — Iberoamerican', owner: 'ada', readBy: ['ada', 'bruno'], archived: true }),
+  book({ title: 'Las venas abiertas de América Latina', author: 'Eduardo Galeano', year: 2007, publisher: 'Siglo XXI', isbn: '9788432311451', language: ['Spanish'], coverUrl: cover(15205244), theme: 'Political Theory & Utopia', owner: 'bruno', readBy: ['bruno'] }),
+  book({ title: 'La metamorfosis', author: 'Franz Kafka', year: 2009, publisher: 'Akal', isbn: '9788446030751', language: ['Spanish'], originalLanguage: 'German', coverUrl: cover(13556909), theme: 'Contemporary Fiction — Other Languages', owner: 'ada', readBy: ['ada', 'bruno'] }),
+  book({ title: 'Libro de la vida', author: 'Teresa de Jesús', year: 2014, publisher: 'Cátedra', isbn: '9788437601816', language: ['Spanish'], coverUrl: cover(7385155), theme: 'Belief, Faith & Inner Practice', owner: 'celia', readBy: [] }),
+  book({ title: 'Mafalda 1', author: 'Quino', year: 2006, publisher: 'Ediciones de la Flor', isbn: '9789505156016', language: ['Spanish'], coverUrl: cover(1052079), theme: 'Zines, Comics & Self-Publishing', owner: 'bruno', readBy: ['ada', 'bruno', 'celia'] }),
+  book({ title: 'El dardo en la palabra', author: 'Fernando Lázaro Carreter', year: 2004, publisher: 'Debolsillo', isbn: '9788497592802', language: ['Spanish'], coverUrl: cover(9149437), theme: 'Language & Reference', owner: 'ada', readBy: [] }),
 ]
 
 /** A little past activity, as the backend's log would tell it (newest first), so the page isn't empty. */
@@ -537,9 +537,9 @@ function sampleHistory() {
     changes,
   })
   return [
-    entry(5, 1, 'bruno', 'update', 'Leaves of Grass', 'exchangeStatus:  → offered'),
+    entry(5, 1, 'bruno', 'update', 'Homage to Catalonia', 'exchangeStatus:  → offered'),
     entry(4, 4, 'celia', 'update', 'Frankenstein', 'borrowed: false → true; borrowerName:  → percy'),
-    entry(3, 9, 'bruno', 'update', 'I promessi sposi', 'archived: false → true'),
+    entry(3, 9, 'ada', 'update', 'Cien años de soledad', 'archived: false → true'),
     entry(2, 15, 'ada', 'update', 'Ficciones', 'readBy: bruno → ada, bruno'),
     entry(1, 21, 'celia', 'create', 'Mandíbula', 'title: Mandíbula; author: Mónica Ojeda; year: 2018'),
   ]

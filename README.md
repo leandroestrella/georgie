@@ -31,7 +31,7 @@ flowchart LR
 ## features
 
 - 📚 a catalog to browse — instant search; filter by zone, theme, author, owner, language, read-by and status; sort by title, author or year; card and table views, both responsive down to a phone
-- 👋 a demo library for visitors — thirty classics in english, italian and spanish, from shakespeare, dante and cervantes to mónica ojeda; everything can be tried and nothing is saved
+- 👋 a demo library for visitors — thirty books in english, italian and spanish, from shakespeare, dante and cervantes to mónica ojeda, with at least one for every theme; everything can be tried and nothing is saved
 - 🔗 a **copy share link** button — sends someone the real library, or a single book, read-only and with no login; who has borrowed a book is left out
 - 🔎 book details fetched from the web by isbn (google books → open library), only filling empty fields; title/author search with a candidate picker for books with no isbn
 - 📷 **barcode scanning** — point a phone camera at the back-cover barcode (the ean-13 *is* the isbn) to look a book up; native on android, a lazy-loaded decoder on ios

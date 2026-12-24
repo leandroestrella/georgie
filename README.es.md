@@ -31,7 +31,7 @@ flowchart LR
 ## funcionalidades
 
 - 📚 un catálogo para explorar — búsqueda instantánea; filtra por zona, tema, autor, propietario, idioma, leído por y estado; ordena por título, autor o año; vistas de tarjetas y de tabla, ambas responsive hasta el teléfono
-- 👋 una biblioteca de demostración para las visitas — treinta clásicos en inglés, italiano y español, de shakespeare, dante y cervantes a mónica ojeda; se puede probar todo y no se guarda nada
+- 👋 una biblioteca de demostración para las visitas — treinta libros en inglés, italiano y español, de shakespeare, dante y cervantes a mónica ojeda, con al menos uno por cada tema; se puede probar todo y no se guarda nada
 - 🔗 un botón **copiar enlace para compartir** — envía a alguien la biblioteca real, o un solo libro, de solo lectura y sin iniciar sesión; no se muestra quién tiene un libro prestado
 - 🔎 detalles del libro obtenidos de la web por isbn (google books → open library), completando solo los campos vacíos; búsqueda por título y autor con selección de candidatos para libros sin isbn
 - 📷 **escaneo de código de barras** — apunta la cámara del teléfono al código de barras de la contraportada (el ean-13 *es* el isbn) para buscar un libro; nativo en android, con un decodificador que se carga bajo demanda en ios

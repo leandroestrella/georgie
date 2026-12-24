@@ -73,6 +73,12 @@ describe('the demo books', () => {
     }
   })
 
+  it('leave no zone or theme empty, without counting the archived ones', async () => {
+    const { zones } = await getTaxonomies()
+    const shelved = new Set(DEMO_BOOKS.filter((b) => !b.archived).map((b) => b.theme))
+    expect(zones.flatMap((zone) => zone.themes.map((theme) => theme.name)).filter((name) => !shelved.has(name))).toEqual([])
+  })
+
   it('show a loan, an exchange and an archived book, and a past whose entries lead to books', async () => {
     const books = await getAllBooks()
     expect(books.some((b) => b.borrowed && b.borrowerName)).toBe(true)
