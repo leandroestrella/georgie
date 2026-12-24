@@ -12,6 +12,7 @@ import { Tooltip, TooltipContent, TooltipTrigger, Badge, LoadingAvatar } from '@
 import { AdminBookActions } from '@/catalog/AdminBookActions'
 import { AuthorLinks } from '@/catalog/AuthorLinks'
 import { splitOwners } from '@/catalog/filter'
+import { CopyShareLink } from '@/catalog/CopyShareLink'
 import { CoverAdminActions } from '@/catalog/CoverAdminActions'
 import { isSafeHttpUrl } from '@/catalog/validation'
 import { useVocab } from '@/i18n/vocab'
@@ -73,6 +74,8 @@ export function BookDetailPage() {
         <div className="flex flex-col items-end gap-2">
           <AdminBookActions book={book} />
           <CoverAdminActions book={book} displayedCoverUrl={displayedCoverUrl} />
+          {/* An archived book isn't in the public catalog, so a link to it would open nothing. */}
+          {!book.archived && <CopyShareLink path={`/book/${encodeURIComponent(book.id)}`} />}
         </div>
       </div>
 
@@ -136,7 +139,8 @@ export function BookDetailPage() {
               {book.borrowed && (
                 <Badge variant="secondary" className="gap-1">
                   <HandCoinsIcon className="size-3.5" />
-                  {t('book.borrowedBy', { name: book.borrowerName || '—' })}
+                  {/* Who has it is only sent to people who are signed in. */}
+                  {book.borrowerName ? t('book.borrowedBy', { name: book.borrowerName }) : t('filters.borrowed')}
                   {' · '}
                   {book.loanDate ? t('book.loanSince', { date: book.loanDate }) : t('book.loanSinceUnknown')}
                 </Badge>

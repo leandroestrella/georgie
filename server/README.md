@@ -11,7 +11,8 @@ src/schema.ts     the data model: the Catalog tab as a table, Users as the allow
 src/taxonomy.ts   zones, themes, owners and languages, parsed from the Zones and Lists tabs
 src/worker.ts     the app: pomuku's routes plus Georgie's own
 migrations/       the database's tables, generated from the schema
-scripts/          measure.mjs: CPU time and rows per request, from the deployed worker's logs
+scripts/          measure.mjs: CPU time and rows per request, from the deployed worker's logs;
+                  settings-from-env.mjs: the production settings file, written from the environment for a deploy run
 ```
 
 ## What it answers
@@ -22,7 +23,7 @@ Everything is under `/api/v1`, as JSON shaped `{ ok: true, … }` or
 | Route | Who | What |
 | --- | --- | --- |
 | `GET /health` | anyone | name and version; doesn't touch the database |
-| `GET /catalog` | anyone | the books on the shelves (archived ones left out) |
+| `GET /catalog` | anyone | the books on the shelves: archived ones are left out, and so are `borrowerName` and `exchangeNote`, which name people |
 | `GET /taxonomies` | anyone | zones, themes, owners, languages, markers, and the owner labels of users |
 | `POST /session` | anyone | trades a Google ID token for a session token |
 | `GET /books`, `GET /books/:id` | signed in | every book, archived ones included |
@@ -124,13 +125,15 @@ from Cloudflare's own logs, with a catalog of 390 books (`npm run measure`):
 | `GET /taxonomies` | 2–5 ms | 4 | 0 |
 | a save, with the push to the sheet that follows it | 9 ms, 12 at most | about 10 | about 10 |
 | a visit, the last look at the sheet recent | 0 ms | 0 | 0 |
-| a pull of the `Catalog` tab, nothing changed | 20–23 ms | two per book | 1 |
+| a pull of the `Catalog` tab, 50 books per request, nothing changed | 5–9 ms, 11 at most | two per book looked at | 1 |
 | the first import, 100 books per request | 23–45 ms | up to 603 | about 500 |
 
-A pull of the whole `Catalog` tab takes about twice the CPU the plan allows, and
-reading the whole catalog is close to it. Cloudflare let every request finish
-(it tolerates occasional overruns), and a pull only runs when the sheet has
-changed — after "Sync now", or on a visit once the last look is five minutes
+A pull looks at 50 rows of a tab per request, so the `Catalog` tab takes several
+requests: pulled whole it took 20–23 ms, twice what the plan allows. Reading the
+whole catalog is close to the limit, and the first request a new copy of the
+Worker answers costs 7–15 ms more, whatever it does. Cloudflare let every request
+finish (it tolerates occasional overruns), and a pull only runs when the sheet
+has changed — after "Sync now", or on a visit once the last look is five minutes
 old. A library several times this size, or a sheet edited all day, should expect
 to need the paid plan.
 
@@ -145,3 +148,22 @@ npm run migrate      # applies migrations to the deployed database
 npm run deploy
 npm run measure      # CPU time and rows per request, from the deployed worker's logs; see scripts/measure.mjs
 ```
+
+### Deploying on a merge
+
+`.github/workflows/deployWorker.yml` deploys the production Worker when a merge
+into `master` touches `server/`: it type-checks and tests, writes
+`wrangler.local.jsonc` from the repo's secrets, applies the migrations, and
+only then deploys, so a failed migration stops the deploy. It needs, under
+Settings → Secrets and variables → Actions → Secrets:
+
+- `CLOUDFLARE_API_TOKEN` (a token with *Workers Scripts: Edit* and *D1:
+  Edit* on the account) and `CLOUDFLARE_ACCOUNT_ID`
+- `D1_DATABASE_ID`, `GOOGLE_CLIENT_ID`, `ALLOWED_ORIGINS`,
+  `ADMIN_EMAILS`, `SHEET_ID` and `COVERS_UPLOAD_URL`: the values in your
+  `wrangler.local.jsonc`. They are secrets, not variables, because a public
+  repo's deploy logs are public
+
+The Worker's secrets (`GOOGLE_SERVICE_ACCOUNT`, `SYNC_SECRET`,
+`COVERS_UPLOAD_SECRET`) stay on Cloudflare, set once with `wrangler secret put`;
+a deploy keeps them. The dev Worker is still deployed by hand.

@@ -12,12 +12,12 @@ una aplicación web para gestionar nuestra biblioteca física de casa — explor
 
 ## ¿cómo funciona?
 
-el catálogo vive en una pequeña base de datos detrás de un backend que responde en una fracción de segundo. una google sheet sigue siendo una copia completa y editable, mantenida en sincronía en los dos sentidos: un cambio hecho en la app llega a la hoja unos segundos después, y una edición hecha en la hoja llega a la app la próxima vez que alguien la abre (o enseguida, desde el menú "sync" de la hoja). una app web estática lee y muestra el catálogo públicamente; los admin inician sesión con google para hacer cambios.
+el catálogo vive en una pequeña base de datos detrás de un backend que responde en una fracción de segundo. una google sheet sigue siendo una copia completa y editable, mantenida en sincronía en los dos sentidos: un cambio hecho en la app llega a la hoja unos segundos después, y una edición hecha en la hoja llega a la app la próxima vez que alguien la abre (o enseguida, desde el menú "sync" de la hoja). una app web estática muestra el catálogo a quienes inician sesión con google y están en la lista de la biblioteca, y les permite modificarlo. los demás ven la misma app con una biblioteca de demostración, o la real, de solo lectura, a través de un enlace para compartir.
 
 ```mermaid
 %%{init: {'theme': 'dark'}}%%
 flowchart LR
-    V[visitante] -->|navega, busca, filtra| SPA[app web georgie]
+    V[visitante] -->|prueba la demo, o abre un enlace compartido| SPA[app web georgie]
     A[admin] -->|inicio de sesión con google| SPA
     A -.->|escanea código de barras / busca isbn| SPA
     SPA -->|lecturas, y escrituras con una sesión| API[backend: cloudflare worker]
@@ -30,7 +30,9 @@ flowchart LR
 
 ## funcionalidades
 
-- 📚 catálogo público, de solo lectura — búsqueda instantánea; filtra por zona, tema, autor, propietario, idioma, leído por y estado; ordena por título, autor o año; vistas de tarjetas y de tabla, ambas responsive hasta el teléfono
+- 📚 un catálogo para explorar — búsqueda instantánea; filtra por zona, tema, autor, propietario, idioma, leído por y estado; ordena por título, autor o año; vistas de tarjetas y de tabla, ambas responsive hasta el teléfono
+- 👋 una biblioteca de demostración para las visitas — treinta libros en inglés, italiano y español, de shakespeare, dante y cervantes a mónica ojeda, con al menos uno por cada tema; se puede probar todo y no se guarda nada
+- 🔗 un botón **copiar enlace para compartir** — envía a alguien la biblioteca real, o un solo libro, de solo lectura y sin iniciar sesión; no se muestra quién tiene un libro prestado
 - 🔎 detalles del libro obtenidos de la web por isbn (google books → open library), completando solo los campos vacíos; búsqueda por título y autor con selección de candidatos para libros sin isbn
 - 📷 **escaneo de código de barras** — apunta la cámara del teléfono al código de barras de la contraportada (el ean-13 *es* el isbn) para buscar un libro; nativo en android, con un decodificador que se carga bajo demanda en ios
 - 🖼 portadas con una cadena de respaldo: url guardada → open library → amazon por isbn-10 → un marcador de posición teñido según la zona; los admin pueden fijar la portada mostrada — o tomar una foto del libro — en su propio host para que nunca se pierda
@@ -84,6 +86,8 @@ georgie es una plantilla para cualquiera que quiera catalogar sus propios estant
 
 ambos valores de configuración son seguros de publicar (el client id de oauth es público por diseño, y cada escritura está protegida del lado del servidor: necesita la sesión de alguien que esté en la pestaña `Users`) — ningún secreto llega jamás al repositorio.
 
+un enlace para compartir (`?library=real` en la dirección del sitio) es una comodidad, no una cerradura: la dirección del catálogo en el backend es pública, así que cualquiera que la tenga puede leer los libros de tus estantes. los libros archivados, los nombres de quienes tienen un libro prestado y las notas de intercambio solo se envían a quienes han iniciado sesión.
+
 ## guías para quien gestiona el catálogo
 
 las guías del día a día para gestionar tu catálogo viven en [`docs/`](docs/):
@@ -106,7 +110,7 @@ npm test        # todo el backend sobre una base de datos local, con una hoja ma
 
 cd ../web
 npm install
-npm run dev     # funciona con datos simulados hasta que se configure VITE_API_URL — no necesita backend
+npm run dev     # funciona con la biblioteca de demostración hasta que se configure VITE_API_URL — no necesita backend
 npm test        # vitest (el cliente de la api, filtros, validación, metadatos)
 npm run build   # verificación de tipos + build de producción
 ```

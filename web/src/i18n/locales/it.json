@@ -5,6 +5,14 @@
   "common": {
     "loading": "carico"
   },
+  "demo": {
+    "title": "stai vedendo una demo.",
+    "body": "libri di esempio — prova pure quello che vuoi, non viene salvato nulla. accedi qui sopra per vedere la biblioteca vera."
+  },
+  "share": {
+    "copy": "copia link da condividere",
+    "copied": "link copiato"
+  },
   "nav": {
     "privacy": "privacy",
     "about": "info su georgie",
@@ -70,7 +78,8 @@
   "auth": {
     "signIn": "accedi",
     "signOut": "esci",
-    "notConfigured": "accesso non configurato"
+    "notConfigured": "accesso non configurato",
+    "denied": "questo account google non è nella lista della biblioteca. esci per dare un'occhiata alla demo."
   },
   "error": {
     "load": "impossibile caricare il catalogo"
@@ -138,7 +147,7 @@
     "dialogTitle": "Presta questo libro",
     "borrower": "Chi lo prende",
     "borrowerPlaceholder": "nome o soprannome",
-    "borrowerHint": "Solo nome o soprannome — il catalogo è pubblico.",
+    "borrowerHint": "Solo nome o soprannome — lo vede solo chi ha effettuato l’accesso.",
     "loanDate": "Data del prestito"
   },
   "overview": {
@@ -192,7 +201,7 @@
       "title": "Conferma lo scambio",
       "partnerLabel": "Con chi stai scambiando",
       "partnerPlaceholder": "nome o soprannome",
-      "partnerHint": "Solo nome o soprannome — il catalogo è pubblico. Salvando si passa subito ad aggiungere il libro in arrivo."
+      "partnerHint": "Solo nome o soprannome — lo vede solo chi ha effettuato l’accesso. Salvando si passa subito ad aggiungere il libro in arrivo."
     },
     "inTransitDialog": {
       "title": "Segnare in transito?",

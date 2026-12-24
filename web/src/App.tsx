@@ -1,10 +1,11 @@
-import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { Link, Navigate, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { lazy, Suspense, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, type ReactNode } from 'react'
 import { AuthBar, useAuth as useSession } from '@lndrstrll/pomuku-auth'
 import { AppShell, FooterMascot, LanguageSwitcher, LoadingAvatar, Mascot, NavGlyph } from '@lndrstrll/pomuku-ui'
 import { useAuth } from '@/auth/AuthProvider'
 import { useCatalog } from '@/catalog/CatalogProvider'
+import { hasShareMarker, withShareMarker } from '@/share'
 
 // Route-level code splitting: each page is its own chunk, fetched on first
 // visit rather than upfront. AboutPage alone pulls in react-markdown +
@@ -58,7 +59,7 @@ function Layout({ children }: { children: ReactNode }) {
           <NavGlyph label={t('nav.overview')}>
             <Link to="/overview">📊</Link>
           </NavGlyph>
-          {/* Signed-in only — unlike Overview (which gates itself with a
+          {/* Only for whoever may write — unlike Overview (which gates itself with a
               sign-in prompt), the history log has nothing to show a visitor,
               so the link itself is hidden rather than dead-ending. */}
           {isAdmin && (
@@ -85,7 +86,7 @@ function Layout({ children }: { children: ReactNode }) {
             title={t('nav.portfolio')}
             className="opacity-70 transition-opacity hover:opacity-100"
           >
-            <img src="https://www.leandroestrella.com/img/favicon.ico" alt="" className="size-6 rounded-sm" />
+            <img src="https://www.leandroestrella.com/favicon.ico" alt="" className="size-6 rounded-sm" />
           </a>
         ),
         center: (
@@ -116,20 +117,68 @@ function Layout({ children }: { children: ReactNode }) {
   )
 }
 
+/**
+ * Decides what stands where the library goes. A visitor gets the demo, with a
+ * notice saying so; someone who opened a share link, or who is signed in, gets
+ * the real library. While a sign-in is being checked neither shows, so the demo
+ * never flashes before a person's own books. The about page reads no books and
+ * sits outside.
+ */
+function LibraryGate() {
+  const { t } = useTranslation()
+  const { view } = useAuth()
+
+  if (view === 'loading') return <LoadingAvatar />
+  // Signed in, but not on the list: said plainly, since the demo here would
+  // look like the library had been replaced by someone else's.
+  if (view === 'denied') return <p className="text-muted-foreground py-12 text-center">{t('auth.denied')}</p>
+
+  return (
+    <div className="flex flex-col gap-4">
+      {view === 'demo' && (
+        <div className="bg-foreground text-background flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg px-3 py-2 text-sm">
+          <span aria-hidden>👋</span>
+          <span className="font-semibold">{t('demo.title')}</span>
+          <span className="opacity-80">{t('demo.body')}</span>
+        </div>
+      )}
+      {view === 'shared' && <KeepShareMarker />}
+      {/* A new page for a new library: nothing half-typed in one carries over to the other. */}
+      <Outlet key={view} />
+    </div>
+  )
+}
+
+/**
+ * Puts the share marker back on the address after moving around the app, so
+ * that an address copied from a shared view opens the same real page for the
+ * next person too.
+ */
+function KeepShareMarker() {
+  const { pathname, search, hash } = useLocation()
+  const navigate = useNavigate()
+  useEffect(() => {
+    if (!hasShareMarker(search)) void navigate({ pathname, search: withShareMarker(search), hash }, { replace: true })
+  }, [pathname, search, hash, navigate])
+  return null
+}
+
 function App() {
   return (
     <Layout>
       <Suspense fallback={<LoadingAvatar />}>
         <Routes>
-          <Route path="/" element={<CatalogPage />} />
-          {/* `new` before `:id` so it isn't swallowed by the detail route. */}
-          <Route path="/book/new" element={<BookFormPage mode="add" />} />
-          <Route path="/book/:id/edit" element={<BookFormPage mode="edit" />} />
-          <Route path="/book/:id" element={<BookDetailPage />} />
-          <Route path="/archived" element={<ArchivedPage />} />
           <Route path="/about" element={<AboutPage />} />
-          <Route path="/overview" element={<OverviewPage />} />
-          <Route path="/history" element={<HistoryPage />} />
+          <Route element={<LibraryGate />}>
+            <Route path="/" element={<CatalogPage />} />
+            {/* `new` before `:id` so it isn't swallowed by the detail route. */}
+            <Route path="/book/new" element={<BookFormPage mode="add" />} />
+            <Route path="/book/:id/edit" element={<BookFormPage mode="edit" />} />
+            <Route path="/book/:id" element={<BookDetailPage />} />
+            <Route path="/archived" element={<ArchivedPage />} />
+            <Route path="/overview" element={<OverviewPage />} />
+            <Route path="/history" element={<HistoryPage />} />
+          </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Suspense>

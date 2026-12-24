@@ -5,6 +5,7 @@ import { ArchiveIcon, PlusIcon } from 'lucide-react'
 import { useAuth } from '@/auth/AuthProvider'
 import { Button, HeaderAction, LoadingAvatar, SubHeader } from '@lndrstrll/pomuku-ui'
 import { useCatalog } from '@/catalog/CatalogProvider'
+import { CopyShareLink } from '@/catalog/CopyShareLink'
 import { BookCard } from '@/catalog/BookCard'
 import { FilterBar } from '@/catalog/FilterBar'
 import { BookTable } from '@/catalog/BookTable'
@@ -60,7 +61,7 @@ const FILTER_TO_PARAM: Record<keyof CatalogFilters, string> = {
 }
 
 export function CatalogPage() {
-  // activeBooks, not books: admins also load archived ones, which stay out of the catalog.
+  // activeBooks, not books: whoever may write also loads archived ones, which stay out of the catalog.
   const { activeBooks: books, archivedBooks, taxonomies, loading, error, zoneColor } = useCatalog()
   const { isAdmin } = useAuth()
   const { t } = useTranslation()
@@ -157,12 +158,15 @@ export function CatalogPage() {
             <p className="text-muted-foreground text-sm">{t('catalog.count', { count: visible.length })}</p>
 
             {isAdmin && (
-              <Button asChild size="sm" variant="outline" className="gap-1">
-                <Link to="/archived">
-                  <ArchiveIcon className="size-3.5" /> {t('admin.archived')}
-                  {archivedBooks.length > 0 && ` (${archivedBooks.length})`}
-                </Link>
-              </Button>
+              <div className="flex flex-wrap items-start justify-end gap-2">
+                <CopyShareLink />
+                <Button asChild size="sm" variant="outline" className="gap-1">
+                  <Link to="/archived">
+                    <ArchiveIcon className="size-3.5" /> {t('admin.archived')}
+                    {archivedBooks.length > 0 && ` (${archivedBooks.length})`}
+                  </Link>
+                </Button>
+              </div>
             )}
           </div>
 

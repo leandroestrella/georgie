@@ -21,13 +21,13 @@
     "test:watch": "vitest"
   },
   "dependencies": {
-    "@lndrstrll/pomuku-auth": "^0.1.2",
-    "@lndrstrll/pomuku-data": "^0.1.2",
-    "@lndrstrll/pomuku-i18n": "^0.1.2",
-    "@lndrstrll/pomuku-ui": "^0.1.2",
+    "@lndrstrll/pomuku-auth": "^0.2.0",
+    "@lndrstrll/pomuku-data": "^0.2.0",
+    "@lndrstrll/pomuku-i18n": "^0.2.0",
+    "@lndrstrll/pomuku-ui": "^0.2.0",
     "@tailwindcss/vite": "^4.3.2",
     "lucide-react": "^1.24.0",
-    "mermaid": "^11.16.0",
+    "mermaid": "^13.0.0",
     "react": "^19.2.7",
     "react-dom": "^19.2.7",
     "react-i18next": "^17.0.9",

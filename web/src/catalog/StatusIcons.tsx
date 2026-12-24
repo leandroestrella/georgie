@@ -28,7 +28,7 @@ export function IconWithTip({
 
 /**
  * The on-loan / for-exchange status icons (no text), shared by cards, table and
- * list. Hovering the on-loan icon names the borrower. Sized to match the owner
+ * list. Hovering the on-loan icon names the borrower, for people who are signed in. Sized to match the owner
  * logo and zone emoji (size-5) so a book's foot markers line up.
  *
  * Renders as a fragment (no wrapper) so the icons can be laid out directly by

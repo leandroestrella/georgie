@@ -5,7 +5,7 @@
  * `books` table and the sheet sync all come from pomuku; this file adds only
  * what is Georgie's own:
  *
- *   GET  /catalog          public — the books on the shelves (archived ones left out)
+ *   GET  /catalog          public — the books on the shelves (archived ones, and who has a book, left out)
  *   GET  /taxonomies       public — zones, themes, owners, languages, markers
  *   POST /books/:id/cover  signed in — stores a cover on the cover host
  *
@@ -35,7 +35,11 @@ export function georgie(overrides: Partial<AppOptions<typeof schema, GeorgieEnv>
     routes: (api, { store, tab, allow }) => {
       api.get('/catalog', async (c) => {
         const rows = await store(c, 'books').list()
-        return c.json({ ok: true, rows: rows.filter((book) => !book.archived) })
+        // Anyone can read this, so it never says who a book is lent to or being
+        // exchanged with (the exchange note holds that person's name). That it
+        // is on loan or in an exchange stays.
+        const open = rows.filter((book) => !book.archived).map(({ borrowerName: _borrower, exchangeNote: _partner, ...book }) => book)
+        return c.json({ ok: true, rows: open })
       })
 
       api.get('/taxonomies', async (c) => {

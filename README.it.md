@@ -12,12 +12,12 @@ un'app web per gestire la nostra biblioteca fisica di casa — sfogliare, catalo
 
 ## come funziona?
 
-il catalogo vive in un piccolo database dietro un backend che risponde in una frazione di secondo. un google sheet ne resta una copia completa e modificabile, tenuta sincronizzata nei due sensi: una modifica fatta nell'app arriva nel foglio pochi secondi dopo, e una modifica fatta nel foglio arriva nell'app la prossima volta che qualcuno la apre (o subito, dal menu "sync" del foglio). un'app web statica legge e mostra il catalogo pubblicamente; gli admin accedono con google per apportare modifiche.
+il catalogo vive in un piccolo database dietro un backend che risponde in una frazione di secondo. un google sheet ne resta una copia completa e modificabile, tenuta sincronizzata nei due sensi: una modifica fatta nell'app arriva nel foglio pochi secondi dopo, e una modifica fatta nel foglio arriva nell'app la prossima volta che qualcuno la apre (o subito, dal menu "sync" del foglio). un'app web statica mostra il catalogo a chi accede con google ed è nella lista della biblioteca, e permette di modificarlo. tutti gli altri vedono la stessa app su una biblioteca demo, oppure quella vera, in sola lettura, tramite un link di condivisione.
 
 ```mermaid
 %%{init: {'theme': 'dark'}}%%
 flowchart LR
-    V[visitatore] -->|sfoglia, cerca, filtra| SPA[app web georgie]
+    V[visitatore] -->|prova la demo, o apre un link di condivisione| SPA[app web georgie]
     A[admin] -->|accesso con google| SPA
     A -.->|scansiona codice a barre / cerca isbn| SPA
     SPA -->|letture, e scritture con una sessione| API[backend: cloudflare worker]
@@ -30,7 +30,9 @@ flowchart LR
 
 ## funzionalità
 
-- 📚 catalogo pubblico, di sola lettura — ricerca istantanea; filtra per zona, tema, autore, proprietario, lingua, letto da e stato; ordina per titolo, autore o anno; viste a schede e a tabella, entrambe responsive fino al telefono
+- 📚 un catalogo da sfogliare — ricerca istantanea; filtra per zona, tema, autore, proprietario, lingua, letto da e stato; ordina per titolo, autore o anno; viste a schede e a tabella, entrambe responsive fino al telefono
+- 👋 una biblioteca demo per chi visita — trenta libri in inglese, italiano e spagnolo, da shakespeare, dante e cervantes a mónica ojeda, con almeno uno per ogni tema; si può provare tutto e non viene salvato nulla
+- 🔗 un pulsante **copia link da condividere** — manda a qualcuno la biblioteca vera, o un singolo libro, in sola lettura e senza accesso; chi ha preso in prestito un libro non viene mostrato
 - 🔎 dettagli del libro recuperati dal web tramite isbn (google books → open library), riempiendo solo i campi vuoti; ricerca per titolo e autore con selezione tra i candidati per i libri senza isbn
 - 📷 **scansione codice a barre** — punta la fotocamera del telefono sul codice a barre in quarta di copertina (l'ean-13 *è* l'isbn) per cercare un libro; nativa su android, con un decoder caricato al bisogno su ios
 - 🖼 copertine con una catena di fallback: url salvato → open library → amazon per isbn-10 → un segnaposto colorato secondo la zona; gli admin possono fissare la copertina mostrata — o scattare una foto del libro — sul proprio host, così non scompare mai
@@ -84,6 +86,8 @@ georgie è un template per chiunque voglia catalogare i propri scaffali:
 
 entrambi i valori di configurazione sono sicuri da pubblicare (il client id oauth è pubblico per design, e ogni scrittura è protetta lato server: richiede la sessione di qualcuno presente nella scheda `Users`) — nessun segreto finisce mai nel repository.
 
+un link di condivisione (`?library=real` nell'indirizzo del sito) è una comodità, non una serratura: l'indirizzo del catalogo nel backend è pubblico, quindi chiunque lo abbia può leggere i libri sui tuoi scaffali. i libri archiviati, i nomi di chi ha un libro in prestito e le note di scambio vengono inviati solo a chi ha effettuato l'accesso.
+
 ## guide per chi gestisce il catalogo
 
 le guide pratiche per la gestione quotidiana del catalogo vivono in [`docs/`](docs/):
@@ -106,7 +110,7 @@ npm test        # l'intero backend su un database locale, con un foglio tenuto i
 
 cd ../web
 npm install
-npm run dev     # gira su dati mock finché VITE_API_URL non è impostata — non serve un backend
+npm run dev     # gira sulla biblioteca demo finché VITE_API_URL non è impostata — non serve un backend
 npm test        # vitest (il client dell'api, filtri, validazione, metadati)
 npm run build   # controllo dei tipi + build di produzione
 ```
