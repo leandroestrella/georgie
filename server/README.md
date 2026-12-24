@@ -23,7 +23,7 @@ Everything is under `/api/v1`, as JSON shaped `{ ok: true, … }` or
 | Route | Who | What |
 | --- | --- | --- |
 | `GET /health` | anyone | name and version; doesn't touch the database |
-| `GET /catalog` | anyone | the books on the shelves (archived ones left out) |
+| `GET /catalog` | anyone | the books on the shelves: archived ones are left out, and so are `borrowerName` and `exchangeNote`, which name people |
 | `GET /taxonomies` | anyone | zones, themes, owners, languages, markers, and the owner labels of users |
 | `POST /session` | anyone | trades a Google ID token for a session token |
 | `GET /books`, `GET /books/:id` | signed in | every book, archived ones included |

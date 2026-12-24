@@ -24,7 +24,7 @@ const TABS: Record<string, Cell[][]> = {
     CATALOG,
     // an ISBN typed as a number, a checkbox, a real date cell (the sheet's day count)
     ['ORW-198-1950', '1984', 'George Orwell', 1950, '', 'Mondadori', 9788804668237, 'Italian', 'English', '', 'Dystopia', 'stale zone', 'leandro', '', 'leandro, maria', true, 'Ada', 45000, '', '', '', false],
-    ['PRO-QUE-2007', '¿Qué es la propiedad?', 'Pierre-Joseph Proudhon', 2007, '', 'Utopia Libertaria', 'N/A', 'Spanish', 'French', '', 'Political Theory', '', 'leandro', '', '', false, '', '', 'offered', '', '', false],
+    ['PRO-QUE-2007', '¿Qué es la propiedad?', 'Pierre-Joseph Proudhon', 2007, '', 'Utopia Libertaria', 'N/A', 'Spanish', 'French', '', 'Political Theory', '', 'leandro', '', '', false, '', '', 'offered', 'with Marco', '', false],
     ['LEG-DIS-1974', 'The Dispossessed', 'Ursula K. Le Guin', 1974, 'circa', '', '', 'English', 'English', '', 'Dystopia', '', 'maria', '', '', false, '', '', '', '', '', true],
     // typed by hand, no ID yet
     ['', 'La peste', 'Albert Camus', 1947, '', '', '', 'French'],
@@ -122,9 +122,19 @@ describe('the first import', () => {
     expect(json.rows.map((book: any) => book.id)).toEqual(['CAM-PES-1947', 'ORW-198-1950', 'PRO-QUE-2007'])
     expect(json.rows[1]).toMatchObject({
       title: '1984', year: 1950, isbn: '9788804668237', language: ['Italian'], readBy: ['leandro', 'maria'],
-      borrowed: true, borrowerName: 'Ada', loanDate: '2023-03-15', owner: 'leandro', archived: false,
+      borrowed: true, loanDate: '2023-03-15', owner: 'leandro', archived: false,
     })
     expect(json.rows[2]).toMatchObject({ isbn: 'N/A', exchangeStatus: 'offered', readBy: null })
+  })
+
+  it('never tells the public who a book is lent to or exchanged with', async () => {
+    const { json } = await call('GET', '/catalog')
+    for (const book of json.rows) {
+      expect(book).not.toHaveProperty('borrowerName')
+      expect(book).not.toHaveProperty('exchangeNote')
+    }
+    expect(JSON.stringify(json)).not.toContain('Ada')
+    expect(JSON.stringify(json)).not.toContain('Marco')
   })
 
   it('keeps the whole table, archived books included, for people who are signed in', async () => {
@@ -133,6 +143,8 @@ describe('the first import', () => {
     const { json } = await call('GET', '/books', { token })
     expect(json.rows).toHaveLength(4)
     expect(json.rows.find((book: any) => book.id === 'LEG-DIS-1974')).toMatchObject({ archived: true, yearPrecision: 'circa' })
+    expect(json.rows.find((book: any) => book.id === 'ORW-198-1950')).toMatchObject({ borrowerName: 'Ada' })
+    expect(json.rows.find((book: any) => book.id === 'PRO-QUE-2007')).toMatchObject({ exchangeNote: 'with Marco' })
   })
 
   it('serves the taxonomy parsed from the Zones and Lists tabs, with only the owner labels of users', async () => {
