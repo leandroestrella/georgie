@@ -9,12 +9,12 @@
     "login": "clasp login",
     "pull": "clasp pull",
     "push": "clasp push -f",
-    "open": "clasp open",
+    "open": "clasp open-script",
     "use:dev": "cp .clasp.dev.json .clasp.json && echo 'clasp target → DEV sheet'",
     "use:prod": "cp .clasp.prod.json .clasp.json && echo 'clasp target → PROD (real) sheet'",
     "target": "node -e \"const c=require('./.clasp.json');const d=require('./.clasp.dev.json');console.log(c.scriptId===d.scriptId?'DEV':'PROD', c.scriptId)\""
   },
   "devDependencies": {
-    "@google/clasp": "^2.5.0"
+    "@google/clasp": "^3.4.1"
   }
 }

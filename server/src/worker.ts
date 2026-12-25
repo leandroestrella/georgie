@@ -24,6 +24,10 @@ export interface GeorgieEnv extends Env {
 
 /** The largest cover accepted, matching the cover host's own limit. */
 const MAX_COVER_BYTES = 10 * 1024 * 1024
+/** How long another site gets to answer with a cover. */
+const FETCH_MS = 20_000
+/** An id that can name a file: no dots, so that nothing after one is ever taken for a file's type. */
+const FILE_ID = /^[A-Za-z0-9_-]{1,64}$/
 
 /** The app, with the parts a test replaces (the clock, Google, the sheet, the network) left open. */
 export function georgie(overrides: Partial<AppOptions<typeof schema, GeorgieEnv>> & { fetch?: typeof fetch } = {}) {
@@ -65,6 +69,7 @@ export function georgie(overrides: Partial<AppOptions<typeof schema, GeorgieEnv>
         const id = c.req.param('id')
         const books = store(c, 'books')
         if (!(await books.get(id))) throw new ApiError(404, `no books row with id ${id}`)
+        if (!FILE_ID.test(id)) throw new ApiError(422, `the id ${id} can't name a file: letters, digits, dashes and underscores only`)
 
         let body: { url?: unknown; image?: unknown; contentType?: unknown }
         try {
@@ -82,9 +87,13 @@ export function georgie(overrides: Partial<AppOptions<typeof schema, GeorgieEnv>
           }
           image = new Blob([bytes], { type: typeof body.contentType === 'string' ? body.contentType : 'image/jpeg' })
         } else if (typeof body.url === 'string' && /^https?:\/\//.test(body.url)) {
-          const fetched = await request(body.url, { redirect: 'follow' }).catch(() => null)
+          const fetched = await request(body.url, { redirect: 'follow', signal: AbortSignal.timeout(FETCH_MS) }).catch(() => null)
           if (!fetched?.ok) throw new ApiError(502, `could not fetch the cover (HTTP ${fetched?.status ?? 'none'})`)
-          image = await fetched.blob()
+          // refused on the size it declares, before any of it is read
+          if (Number(fetched.headers.get('content-length')) > MAX_COVER_BYTES) throw new ApiError(422, 'the cover image is larger than 10 MB')
+          const picture = await fetched.blob().catch(() => null)
+          if (!picture) throw new ApiError(502, 'the site stopped answering before the whole cover arrived')
+          image = picture
           if (!image.type.startsWith('image/')) throw new ApiError(422, `that URL is not an image (${image.type || 'unknown type'})`)
           if (image.size < 1024) throw new ApiError(422, 'the cover image looks empty')
         } else {

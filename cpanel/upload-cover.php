@@ -46,7 +46,8 @@ if ($SECRET === 'REPLACE_WITH_A_LONG_RANDOM_SECRET' || !hash_equals($SECRET, $gi
 
 // Book id → safe filename (call numbers are [A-Z0-9-] plus optional -2 suffixes).
 $id = isset($_POST['id']) ? trim($_POST['id']) : '';
-if (!preg_match('/^[A-Za-z0-9._-]{1,64}$/', $id)) fail(400, 'bad id');
+// No dots: with one, the stored name could read as `x.php.jpg`, which some servers run as a script.
+if (!preg_match('/^[A-Za-z0-9_-]{1,64}$/D', $id)) fail(400, 'bad id');
 
 if (!isset($_FILES['file']) || $_FILES['file']['error'] !== UPLOAD_ERR_OK) fail(400, 'no file');
 if ($_FILES['file']['size'] > $MAX_BYTES) fail(413, 'too large');

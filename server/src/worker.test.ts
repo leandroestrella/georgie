@@ -102,6 +102,7 @@ beforeAll(async () => {
       const url = String(input)
       network.push({ url, init })
       if (url === env.COVERS_UPLOAD_URL) return Response.json({ ok: true, url: 'https://covers.example/covers/ORW-198-1950.jpg' })
+      if (url.endsWith('huge.jpg')) return new Response(new Uint8Array(2048), { headers: { 'content-type': 'image/jpeg', 'content-length': String(11 * 1024 * 1024) } })
       if (url.endsWith('.jpg')) return new Response(new Uint8Array(2048), { headers: { 'content-type': 'image/jpeg' } })
       return new Response('<html>', { headers: { 'content-type': 'text/html' } })
     },
@@ -240,6 +241,21 @@ describe('saving a cover', () => {
     expect(upload.url).toBe(env.COVERS_UPLOAD_URL)
     expect((upload.init!.headers as Record<string, string>)['X-Upload-Secret']).toBe('cover-secret')
     expect((upload.init!.body as FormData).get('id')).toBe('ORW-198-1950')
+  })
+
+  it('does not read a picture far larger than any cover', async () => {
+    const before = network.length
+    const { status, json } = await call('POST', '/books/ORW-198-1950/cover', { token, body: { url: 'https://example.com/huge.jpg' } })
+    expect([status, json.error]).toEqual([422, 'the cover image is larger than 10 MB'])
+    expect(network.slice(before).map(({ url }) => url)).toEqual(['https://example.com/huge.jpg'])
+  })
+
+  it("stores nothing under an id that isn't a plain name", async () => {
+    await env.DB.prepare("INSERT INTO books (id, title, rev, updated_at) VALUES ('x.php', 'x', 1, '')").run()
+    const before = network.length
+    expect((await call('POST', '/books/x.php/cover', { token, body: { image: btoa('x'.repeat(2000)) } })).status).toBe(422)
+    expect(network.length).toBe(before)
+    await env.DB.prepare("DELETE FROM books WHERE id = 'x.php'").run()
   })
 
   it('takes an uploaded photo as well', async () => {
