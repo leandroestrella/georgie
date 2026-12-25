@@ -3,13 +3,17 @@ on:
   push:
     branches:
       - master
+# The job only reads the repo.
+permissions:
+  contents: read
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
           cache: npm
@@ -49,24 +53,20 @@ jobs:
           VITE_GOOGLE_CLIENT_ID: ${{ secrets.VITE_GOOGLE_CLIENT_ID }}
 
       - name: FTP Deploy
-        uses: SamKirkland/FTP-Deploy-Action@v4.3.6
+        uses: SamKirkland/FTP-Deploy-Action@a51268f67f6605236975928ae28b0f7e9971d50a # v4.3.6, pinned: it's given the password
         with:
           server: ${{ secrets.FTP_SERVER }}
           username: ${{ secrets.FTP_USERNAME }}
           password: ${{ secrets.FTP_PASSWORD }}
           protocol: ftps
-          # `strict` verifies the server cert against the hostname. If FTP_SERVER
-          # is an IP (or the shared cert's SAN list doesn't include it), strict
-          # fails with ERR_TLS_CERT_ALTNAME_INVALID. `loose` still encrypts the
-          # whole session (defeats passive sniffing) but skips identity
-          # verification, so it does not defend against an active MITM. To
-          # upgrade: find the hostname the cert is actually issued for —
-          #   openssl s_client -connect <FTP_SERVER>:21 -starttls ftp 2>/dev/null \
-          #     | openssl x509 -noout -text | grep -A1 "Subject Alternative Name"
-          # — set FTP_SERVER to a name in that list, then flip to strict. Do not
-          # trust a FileZilla "trust this certificate?" prompt as proof strict
-          # will work — that's loose behaviour, it only proves FTPS is offered.
-          security: loose
+          # `strict` also checks that the certificate belongs to FTP_SERVER, so
+          # nobody on the way can pose as the server and collect the password.
+          # FTP_SERVER must therefore be a hostname the certificate lists, not
+          # an IP or the site's own domain: on shared hosting that is usually
+          # the host's own name. A mismatch fails the deploy with
+          # ERR_TLS_CERT_ALTNAME_INVALID before the password is sent, and the
+          # site stays as it was.
+          security: strict
           local-dir: ./web/dist/
           # Adjust to the georgie subdomain docroot relative to the FTP account root.
           server-dir: ./
