@@ -4,15 +4,15 @@
  *
  * Stores book cover images that an admin saves from the app, so covers live on
  * infrastructure you control instead of rotting external sources. It is called
- * ONLY by the Apps Script backend (never the browser directly), which holds the
+ * ONLY by the backend (server/) (never the browser directly), which holds the
  * shared secret and has already verified the admin — so this endpoint just checks
  * the secret, validates the image, and writes the file.
  *
  * Setup (see cpanel/README.md):
  *   1. Copy this file into the georgie docroot as `upload-cover.php`.
  *   2. Set UPLOAD_SECRET below (or via the COVER_UPLOAD_SECRET env var) to a long
- *      random string; put the SAME value in the Apps Script Script Property
- *      `COVERS_UPLOAD_SECRET`.
+ *      random string; put the SAME value in the worker's
+ *      `COVERS_UPLOAD_SECRET` secret.
  *   3. The covers land in `covers/<id>.<ext>` next to this script and are served
  *      at `https://<your-host>/covers/<id>.<ext>`.
  *
