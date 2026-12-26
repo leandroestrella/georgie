@@ -21,10 +21,10 @@
     "test:watch": "vitest"
   },
   "dependencies": {
-    "@lndrstrll/pomuku-auth": "^0.2.2",
-    "@lndrstrll/pomuku-data": "^0.2.2",
-    "@lndrstrll/pomuku-i18n": "^0.2.2",
-    "@lndrstrll/pomuku-ui": "^0.2.2",
+    "@lndrstrll/pomuku-auth": "^0.3.0",
+    "@lndrstrll/pomuku-data": "^0.3.0",
+    "@lndrstrll/pomuku-i18n": "^0.3.0",
+    "@lndrstrll/pomuku-ui": "^0.3.0",
     "@tailwindcss/vite": "^4.3.2",
     "lucide-react": "^1.24.0",
     "mermaid": "^13.0.0",
@@ -39,6 +39,7 @@
     "zxing-wasm": "^3.1.1"
   },
   "devDependencies": {
+    "@lndrstrll/pomuku-config": "^0.3.0",
     "@types/node": "^24.13.2",
     "@types/react": "^19.2.17",
     "@types/react-dom": "^19.2.3",
